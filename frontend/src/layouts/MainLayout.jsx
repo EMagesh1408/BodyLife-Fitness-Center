@@ -41,7 +41,7 @@ export default function MainLayout({ theme, toggleTheme }) {
 
   const links = [
     { to: '/dashboard', label: 'Dashboard', short: 'Home', icon: '◧' },
-    { to: '/attendance', label: 'Attendance', short: 'Attendance', icon: '◷' },
+    { to: '/attendance', label: 'Attendance', short: 'Check-in', icon: '◷' },
     { to: '/workout', label: 'Workout', short: 'Workout', icon: '🏋️' },
     { to: '/workout-history', label: 'History', short: 'History', icon: '↺' },
     { to: '/profile', label: 'Profile', short: 'Profile', icon: '◎' },
