@@ -4,6 +4,7 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const { errorHandler } = require('./middleware/auth');
 const { ensureSeeded } = require('./controllers/workoutController');
+const ensureAdmin = require('./utils/ensureAdmin');
 
 const app = express();
 // CLIENT_URL may be one URL or a comma-separated list (local dev + production frontend)
@@ -27,5 +28,6 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 connectDB().then(async () => {
   await ensureSeeded().catch(e => console.error('Workout library seed:', e.message));
+  await ensureAdmin().catch(e => console.error('Admin ensure:', e.message));
   app.listen(PORT, () => console.log(`API server running on http://localhost:${PORT}`));
 });

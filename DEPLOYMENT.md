@@ -28,13 +28,13 @@ Browser ──▶ Vercel (React frontend, static)
 
    Replace `<username>` / `<password>` with your DB user. Keep `/gym_management` (database name) in the path before `?`.
 
-### Seed demo data into Atlas (run once, from your PC)
+### Initialise Atlas (run once, from your PC) — admin from `.env`, no demo data
 ```powershell
 cd "GYM Website\backend"
 $env:MONGO_URI = "mongodb+srv://<username>:<password>@<cluster>.mongodb.net/gym_management?retryWrites=true&w=majority"
 npm run seed
 ```
-This creates the admin/member demo accounts and sample data. (The workout library — 8 categories / 64 exercises — also auto-seeds on first server start, so seeding is only needed for the demo users.)
+This removes any legacy demo accounts/data, seeds the workout library, and creates the **only** pre-created account — the admin defined by `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` in `backend/.env`. The server re-syncs that admin from `.env` on every start, so set those env vars on Render too. Members join via Register or Admin → Add member. (The workout library also auto-seeds on first server start.)
 
 ---
 
@@ -58,6 +58,10 @@ This creates the admin/member demo accounts and sample data. (The workout librar
    |---|---|
    | `MONGO_URI` | your Atlas connection string from step 1 |
    | `JWT_SECRET` | a long random secret (generate one — **not** the dev value in `.env`) |
+   | `ADMIN_USERNAME` | admin login username (the server creates/syncs this admin from `.env` on every start) |
+   | `ADMIN_PASSWORD` | admin password (stored only here, bcrypt-hashed in DB) |
+   | `ADMIN_EMAIL` | admin email (can also log in with username) |
+   | `ADMIN_NAME` | admin display name |
    | `JWT_EXPIRES_IN` | `7d` |
    | `NODE_ENV` | `production` |
    | `CLIENT_URL` | *(fill in after step 3, e.g. `https://body-life.vercel.app` — no trailing slash)* |
@@ -97,8 +101,8 @@ This creates the admin/member demo accounts and sample data. (The workout librar
 
 ## 5. Verify production
 - [ ] Open your Vercel URL on desktop and phone — login page loads with animations
-- [ ] Log in as `admin@gym.com / Admin123!` → lands on Admin Panel
-- [ ] Log in as `member@gym.com / Member123!` → Dashboard loads real data (proves Vercel → Render → Atlas chain)
+- [ ] Log in with the admin username from `ADMIN_USERNAME` in `.env` → lands on Admin Panel
+- [ ] Register a test member account → Dashboard loads real data (proves Vercel → Render → Atlas chain)
 - [ ] Check in on Attendance, tick exercises on Workout, refresh the page (should stay on the same screen, no 404)
 - [ ] Log out → logout animation → login screen
 

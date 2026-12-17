@@ -14,10 +14,11 @@ exports.register = asyncHandler(async (req, res) => {
   sendAuth(res, user, 201);
 });
 
-// POST /api/auth/login
+// POST /api/auth/login — accepts email OR username (admin uses the .env username)
 exports.login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email: (email || '').toLowerCase() }).select('+password');
+  const identifier = String(req.body.email || req.body.username || '').trim().toLowerCase();
+  const { password } = req.body;
+  const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] }).select('+password');
   if (!user || !(await user.comparePassword(password || '')))
     return res.status(401).json({ message: 'Invalid email or password' });
   if (!user.isActive) return res.status(403).json({ message: 'This account has been deactivated. Contact the gym admin.' });

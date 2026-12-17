@@ -17,11 +17,9 @@ export default function Login() {
       const user = await login(form.email.trim(), form.password);
       setSuccessUser(user);
       setTimeout(() => navigate(user.role === 'admin' ? '/admin' : '/dashboard', { replace: true }), 1650);
-    } catch (err) { setError(errMsg(err, 'Invalid email or password')); }
+    } catch (err) { setError(errMsg(err, 'Invalid email/username or password')); }
     finally { setBusy(false); }
   };
-  const fillDemo = (email, password) => setForm({ email, password });
-
   return (
     <div className="auth-wrap">
       <section className="auth-hero">
@@ -42,18 +40,13 @@ export default function Login() {
           <p className="muted" style={{ marginTop: 0 }}>Log in to your gym account.</p>
           {error && <div className="alert err">{error}</div>}
           <form onSubmit={submit}>
-            <div className="field"><label className="flabel">Email</label>
-              <input className="input" type="email" required placeholder="you@gym.com" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
+            <div className="field"><label className="flabel">Email or username</label>
+              <input className="input" type="text" required autoComplete="username" placeholder="Email or username (e.g. Magesh)" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
             <div className="field"><label className="flabel">Password</label>
               <input className="input" type="password" required placeholder="••••••••" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></div>
             <button className="btn btn-primary btn-lg btn-shimmer" style={{ width: '100%' }} disabled={busy}>{busy ? <><span className="btn-spinner" /> Logging in…</> : 'Log in →'}</button>
           </form>
           <p className="muted small" style={{ textAlign: 'center', marginTop: 18 }}>New member? <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 700 }}>Create an account</Link></p>
-          <div className="demo-box">
-            <div style={{ fontWeight: 800, marginBottom: 6 }}>Demo accounts <span className="faint" style={{ fontWeight: 500 }}>(after running the seed)</span></div>
-            <div>Admin: <span className="muted">admin@gym.com / Admin123!</span> <button onClick={() => fillDemo('admin@gym.com', 'Admin123!')}>Fill</button></div>
-            <div style={{ marginTop: 4 }}>Member: <span className="muted">member@gym.com / Member123!</span> <button onClick={() => fillDemo('member@gym.com', 'Member123!')}>Fill</button></div>
-          </div>
         </div>
       </section>
       {successUser && (

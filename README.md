@@ -8,24 +8,22 @@ A complete, production-quality web app for a small gym (≈4–10 members): JWT 
 - **Database:** MongoDB via Mongoose (all data access goes through the REST API)
 
 ## Quick start
-Prerequisites: Node 18+, a running MongoDB (`mongodb://127.0.0.1:27017/gym_management` by default).
+Prerequisites: Node 18+ and MongoDB — `backend/.env` already points to the hosted MongoDB Atlas cluster (`MONGO_URI`).
 
 ```bash
 npm run install-all        # installs root, frontend, backend
-npm run seed               # creates demo accounts + sample data (once)
+npm run seed               # removes any legacy demo data + ensures the admin account from backend/.env (once)
 npm run server             # API on http://localhost:5000  (terminal 1)
 npm run client             # web app on http://localhost:5173 (terminal 2)
 ```
 
-Open http://localhost:5173 — log in with a demo account:
+Open http://localhost:5173 and log in as the admin. **There are no demo accounts** — the only pre-created login lives in `backend/.env`:
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@gym.com | Admin123! |
-| Member | member@gym.com | Member123! |
-| Member | sam@gym.com / jordan@gym.com | Member123! |
+| Role | Username | Password |
+|------|----------|----------|
+| Admin | `ADMIN_USERNAME` in `backend/.env` | `ADMIN_PASSWORD` in `backend/.env` |
 
-> The 8-category / 64-exercise workout library is seeded automatically on first backend start — `npm run seed` is only needed for the demo users.
+> The 8-category / 64-exercise workout library is seeded automatically on first backend start. Members join via the Register page, or the admin adds them in Admin Panel → Add member. The server also re-syncs the admin account from `.env` on every start (`backend/utils/ensureAdmin.js`).
 
 ## Features
 - **Auth & members** — register/login, bcrypt hashing, JWT, protected routes + APIs, profile management, admin member CRUD (add/edit/deactivate/remove).
