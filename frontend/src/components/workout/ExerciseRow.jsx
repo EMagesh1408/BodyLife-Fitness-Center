@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { todayKey } from '../../utils/date';
+
+/** Smart checkbox row: tick to complete, log sets/reps/weight inline. */
+export default function ExerciseRow({ categoryId, exercise, onToggle, onLog, busy }) {
+  const latest = exercise.logs?.[exercise.logs.length - 1];
+  const [form, setForm] = useState({
+    sets: latest?.sets || '', reps: latest?.reps || '', weightKg: latest?.weightKg || '',
+  });
+  const [editing, setEditing] = useState(false);
+
+  const saveLog = async () => {
+    await onLog(categoryId, exercise._id, {
+      date: todayKey(),
+      sets: Number(form.sets) || 0, reps: Number(form.reps) || 0, weightKg: Number(form.weightKg) || 0,
+    });
+    setEditing(false);
+  };
+
+  return (
+    <div className={`ex-row ${exercise.completed ? 'done' : ''}`}>
+      <button className={`check ${exercise.completed ? 'on' : ''}`} disabled={busy}
+        onClick={() => onToggle(categoryId, exercise._id, !exercise.completed)} aria-label="Toggle exercise">✓</button>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="row-between" style={{ gap: 8 }}>
+          <div>
+            <span className="ex-name">{exercise.name}</span>
+            {exercise.targetMuscle && <span className="muted small"> · {exercise.targetMuscle}</span>}
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={() => setEditing(v => !v)}>
+            {exercise.logs?.length ? `${latest.sets || 0}×${latest.reps || 0}${latest.weightKg ? ` · ${latest.weightKg}kg` : ''} ✎` : 'Log sets'}
+          </button>
+        </div>
+        {editing && (
+          <div className="log-grid">
+            <div><label>Sets</label><input className="input" type="number" min="0" value={form.sets} onChange={e => setForm({ ...form, sets: e.target.value })} placeholder="4" /></div>
+            <div><label>Reps</label><input className="input" type="number" min="0" value={form.reps} onChange={e => setForm({ ...form, reps: e.target.value })} placeholder="10" /></div>
+            <div><label>Weight kg</label><input className="input" type="number" min="0" step="0.5" value={form.weightKg} onChange={e => setForm({ ...form, weightKg: e.target.value })} placeholder="20" /></div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8 }}>
+              <button className="btn btn-primary btn-sm" onClick={saveLog} disabled={busy}>Save log</button>
+              <button className="btn btn-outline btn-sm" onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+          </div>
+        )}
+        {!editing && exercise.logs?.length > 1 && (
+          <div className="faint small" style={{ marginTop: 4 }}>
+            {exercise.logs.slice(0, -1).map(l => `${l.date.slice(5)}: ${l.sets}×${l.reps}${l.weightKg ? ` @${l.weightKg}kg` : ''}`).join(' · ')}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,12 @@
+const router = require('express').Router();
+const c = require('../controllers/attendanceController');
+const { protect } = require('../middleware/auth');
+router.use(protect);
+router.post('/check-in', c.checkIn);
+router.post('/check-out', c.checkOut);
+router.get('/my', c.myAttendance);
+router.get('/current', c.currentlyInside);
+router.get('/status', c.myStatus);
+router.get('/stats', c.stats);
+router.get('/', c.listAttendance);
+module.exports = router;

@@ -1,0 +1,70 @@
+# Body Life Fitness Center — Gym Management & Workout Tracking System
+
+A complete, production-quality web app for a small gym (≈4–10 members): JWT auth with admin/member roles, live attendance (check-in/check-out), and a **smart weekly workout checklist** — complete 4 of 8 chest exercises today, the remaining 4 stay pending and are shown next session in the same week. Starting a new week never deletes history.
+
+## Stack
+- **Frontend:** React + Vite · JavaScript · Axios · React Router DOM · premium dark/light theme
+- **Backend:** Node.js · Express · REST API · JWT · bcrypt
+- **Database:** MongoDB via Mongoose (all data access goes through the REST API)
+
+## Quick start
+Prerequisites: Node 18+, a running MongoDB (`mongodb://127.0.0.1:27017/gym_management` by default).
+
+```bash
+npm run install-all        # installs root, frontend, backend
+npm run seed               # creates demo accounts + sample data (once)
+npm run server             # API on http://localhost:5000  (terminal 1)
+npm run client             # web app on http://localhost:5173 (terminal 2)
+```
+
+Open http://localhost:5173 — log in with a demo account:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@gym.com | Admin123! |
+| Member | member@gym.com | Member123! |
+| Member | sam@gym.com / jordan@gym.com | Member123! |
+
+> The 8-category / 64-exercise workout library is seeded automatically on first backend start — `npm run seed` is only needed for the demo users.
+
+## Features
+- **Auth & members** — register/login, bcrypt hashing, JWT, protected routes + APIs, profile management, admin member CRUD (add/edit/deactivate/remove).
+- **Attendance** — one-tap check-in/check-out with automatic date/time, duplicate active check-in blocked (409), live "who's inside", daily/weekly(7d)/monthly(30d) stats, permanent history.
+- **Smart workout tracking** — Chest, Back, Shoulders, Biceps, Triceps, Legs, Abs, Cardio × 6–8 exercises with variations. Per-member **weekly cycles** (Mon–Sun) snapshot the library; tick exercises off, log sets/reps/weight per exercise, remaining exercises stay pending for the next session. New weeks are new documents — history is preserved forever.
+- **Live dashboard** — total members, currently inside, today's check-ins, recent check-outs, today's workout activity, weekly attendance chart, personal + gym-wide workout progress.
+- **Admin panel** — member management, all attendance records, per-member workout reports, workout category/exercise library management, gym settings (name, hours, capacity).
+- **UI/UX** — Apple/Samsung-inspired premium design: dark & light themes, Sora/Inter typography, glass topbar, lime accent, animated progress, fully responsive (mobile sidebar).
+
+## API overview
+| Method | Route | Access |
+|---|---|---|
+| POST | `/api/auth/register` · `/login` | public |
+| GET/PUT | `/api/auth/me` · `/profile` · `/change-password` | logged in |
+| POST | `/api/attendance/check-in` · `/check-out` | logged in |
+| GET | `/api/attendance/current` · `/status` · `/stats?days=7\|30` · `/my` | logged in |
+| GET | `/api/attendance?range=today\|week\|month\|all` | logged in (admin = all) |
+| GET | `/api/workouts/weekly` · `/history` · `/categories` | logged in |
+| POST | `/api/workouts/toggle` · `/log` · `/new-week` | logged in |
+| CRUD | `/api/workouts/categories`, `/exercises` · `/api/users` | admin |
+| GET | `/api/workouts/admin/progress` | admin |
+| GET/PUT | `/api/settings` | logged in / admin |
+| GET | `/api/dashboard` · `/api/health` | logged in / public |
+
+## Structure
+```
+gym-management-system/
+├── frontend/  (Vite + React: src/pages, components/{common,dashboard,workout,attendance}, layouts, services/api.js, context, hooks, utils)
+└── backend/   (Express: config/db.js, models, controllers, routes, middleware, utils, services/, server.js, seed.js)
+```
+
+## Configuration
+- `backend/.env` — `PORT`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`
+- `frontend/.env` — `VITE_API_URL` (default `http://localhost:5000/api`)
+
+⚠️ Change `JWT_SECRET` before any real deployment.
+
+## Deployment (Render + Vercel)
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full step-by-step guide: MongoDB Atlas → backend on Render → frontend on Vercel, including env vars, CORS linking, and troubleshooting.
+
+---
+© 2026 Body Life Fitness Center. All rights reserved. Developed by **Magesh Kumar E**.

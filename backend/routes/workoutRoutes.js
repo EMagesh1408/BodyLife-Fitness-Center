@@ -1,0 +1,18 @@
+const router = require('express').Router();
+const c = require('../controllers/workoutController');
+const { protect, adminOnly } = require('../middleware/auth');
+router.use(protect);
+router.get('/categories', c.listCategories);
+router.get('/weekly', c.getWeekly);
+router.get('/history', c.history);
+router.post('/toggle', c.toggleExercise);
+router.post('/log', c.logExercise);
+router.post('/new-week', c.startNewWeek);
+router.get('/admin/progress', adminOnly, c.adminProgress);
+router.post('/categories', adminOnly, c.createCategory);
+router.put('/categories/:id', adminOnly, c.updateCategory);
+router.delete('/categories/:id', adminOnly, c.deleteCategory);
+router.post('/exercises', adminOnly, c.createExercise);
+router.put('/exercises/:id', adminOnly, c.updateExercise);
+router.delete('/exercises/:id', adminOnly, c.deleteExercise);
+module.exports = router;
