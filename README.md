@@ -65,4 +65,4 @@ gym-management-system/
 See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full step-by-step guide: MongoDB Atlas → backend on Render → frontend on Vercel, including env vars, CORS linking, and troubleshooting.
 
 ---
-© 2026 Body Life Fitness Center. All rights reserved. Developed by **Magesh Kumar E**.
+© 2026 Body Life Fitness Center. All rights reserved. Developed by **Magesh Kumar E** · **Magesh Creation**.

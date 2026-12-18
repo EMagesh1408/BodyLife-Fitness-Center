@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../context/AuthContext';
 import { settingsApi, attendanceApi } from '../services/api';
 import Avatar from '../components/common/Avatar';
+import gymLogo from '../assets/gym-logo.svg';
 
 const TITLES = {
   '/dashboard': ['Dashboard', "Today's pulse of the gym"],
@@ -52,7 +53,7 @@ export default function MainLayout({ theme, toggleTheme }) {
     <div className="app-shell">
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark">{(brandMain[0] || 'B').toUpperCase()}</div>
+          <img className="brand-mark brand-logo" src={gymLogo} alt="Body Life Fitness Center gym logo" />
           <div><b>{brandMain}</b><small>{brandSub}</small></div>
         </div>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -86,13 +87,14 @@ export default function MainLayout({ theme, toggleTheme }) {
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
             <span className="chip green"><span className="dot" />{insideCount} inside</span>
+            <button className="icon-btn mobile-logout" onClick={handleLogout} title="Log out" aria-label="Log out">⎋</button>
             <button className="icon-btn" onClick={toggleTheme} title="Toggle theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
           </div>
         </header>
         <main className="content"><Outlet /></main>
         <footer className="app-footer">
           © {new Date().getFullYear()} Body Life Fitness Center. All rights reserved.<br />
-          Developed by <b>Magesh Kumar E</b>
+          Developed by <b>Magesh Kumar E</b> · Magesh Creation
         </footer>
       </div>
 
@@ -107,7 +109,7 @@ export default function MainLayout({ theme, toggleTheme }) {
       {loggingOut && (
         <div className="session-overlay">
           <div className="session-card">
-            <div className="session-mark">B</div>
+            <img className="session-mark brand-logo" src={gymLogo} alt="" />
             <h2 style={{ fontSize: 22 }}>Logging out…</h2>
             <p className="muted" style={{ marginTop: 8 }}>See you soon at Body Life Fitness Center 👋</p>
             <div className="session-bar"><div /></div>

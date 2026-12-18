@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authApi, attendanceApi, workoutApi, errMsg } from '../services/api';
 import StatCard from '../components/common/StatCard';
@@ -6,7 +7,9 @@ import { fmtDate } from '../utils/date';
 import Avatar from '../components/common/Avatar';
 
 export default function Profile() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const [calc, setCalc] = useState({ heightCm: '', weightKg: '', gender: '' });
   const [form, setForm] = useState({ name: '', email: '', phone: '', weightKg: '', heightCm: '', goal: '', gender: '', dateOfBirth: '' });
   const photoRef = useRef(null);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
@@ -17,7 +20,10 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user) setForm({ name: user.name || '', email: user.email || '', phone: user.phone || '', weightKg: user.weightKg || '', heightCm: user.heightCm || '', goal: user.goal || '', gender: user.gender || '', dateOfBirth: (user.dateOfBirth || '').slice(0, 10) });
+    if (user) {
+      setForm({ name: user.name || '', email: user.email || '', phone: user.phone || '', weightKg: user.weightKg || '', heightCm: user.heightCm || '', goal: user.goal || '', gender: user.gender || '', dateOfBirth: (user.dateOfBirth || '').slice(0, 10) });
+      setCalc({ heightCm: user.heightCm || '', weightKg: user.weightKg || '', gender: user.gender || '' });
+    }
     attendanceApi.stats(30).then(({ data }) => setStats(data)).catch(() => {});
     workoutApi.weekly().then(({ data }) => setCycle(data)).catch(() => {});
   }, [user]);
@@ -64,6 +70,31 @@ export default function Profile() {
     e.target.value = '';
   };
 
+  // ---- BMI Calculator ----
+  const calcBmi = calc.heightCm && calc.weightKg ? Number(calc.weightKg) / Math.pow(Number(calc.heightCm) / 100, 2) : null;
+  const bmiCat = !calcBmi ? null : calcBmi < 18.5
+    ? { label: 'Underweight', color: '#38bdf8' }
+    : calcBmi < 25 ? { label: 'Healthy', color: '#2ed573' }
+    : calcBmi < 30 ? { label: 'Overweight', color: '#ffb020' }
+    : { label: 'Obese', color: '#ff5c6c' };
+  const healthyMin = calc.heightCm ? 18.5 * Math.pow(Number(calc.heightCm) / 100, 2) : null;
+  const healthyMax = calc.heightCm ? 24.9 * Math.pow(Number(calc.heightCm) / 100, 2) : null;
+  const bmiDiff = (calcBmi && healthyMin) ? (calcBmi < 18.5
+    ? `Gain ${(healthyMin - Number(calc.weightKg)).toFixed(1)} kg to reach the healthy range`
+    : calcBmi >= 25 ? `Lose ${(Number(calc.weightKg) - healthyMax).toFixed(1)} kg to reach the healthy range`
+    : 'Within the healthy range — keep it up 💪') : '';
+  const saveBmiToProfile = async () => {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      await authApi.updateProfile({
+        weightKg: calc.weightKg ? Number(calc.weightKg) : null,
+        heightCm: calc.heightCm ? Number(calc.heightCm) : null,
+        gender: calc.gender || undefined,
+      });
+      await refreshUser(); setMsg('BMI details saved to your profile ✓');
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+
   const bmi = form.weightKg && form.heightCm ? (form.weightKg / Math.pow(form.heightCm / 100, 2)).toFixed(1) : null;
   const age = form.dateOfBirth ? Math.floor((Date.now() - new Date(`${form.dateOfBirth}T00:00:00`)) / (365.25 * 86400000)) : null;
 
@@ -102,6 +133,50 @@ export default function Profile() {
         <StatCard label="BMI" value={bmi || '—'} foot={bmi ? (+bmi < 18.5 ? 'Underweight' : +bmi < 25 ? 'Healthy' : +bmi < 30 ? 'Overweight' : 'Obese') : 'Add height & weight'} icon="⚖️" tint="#ff6b81" />
       </div>
 
+      <section className="card rise">
+        <div className="row-between" style={{ alignItems: 'flex-start' }}>
+          <div>
+            <h3>⚖️ BMI Calculator</h3>
+            <p className="hint">Body Mass Index = weight (kg) ÷ height (m)². Enter your details to see where you stand.</p>
+          </div>
+          {calcBmi && (
+            <div style={{ textAlign: 'right', flex: 'none' }}>
+              <div className="bmi-num" style={{ color: bmiCat.color }}>{calcBmi.toFixed(1)}</div>
+              <span className="chip" style={{ color: bmiCat.color, marginTop: 6 }}>{bmiCat.label}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="bmi-gauge-wrap">
+          <div className="bmi-gauge">
+            <div className="bmi-seg" style={{ flexGrow: 4.5, background: '#38bdf8' }} />
+            <div className="bmi-seg" style={{ flexGrow: 6.5, background: '#2ed573' }} />
+            <div className="bmi-seg" style={{ flexGrow: 5, background: '#ffb020' }} />
+            <div className="bmi-seg" style={{ flexGrow: 10, background: '#ff5c6c' }} />
+            {calcBmi && <div className="bmi-marker" style={{ left: `${Math.min(100, Math.max(0, (calcBmi - 14) / 26 * 100))}%` }} />}
+          </div>
+          <div className="bmi-scale"><span>14</span><span>18.5</span><span>25</span><span>30</span><span>40+</span></div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 18 }}>
+          <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Height (cm)</label><input className="input" type="number" min="100" max="250" placeholder="178" value={calc.heightCm} onChange={e => setCalc({ ...calc, heightCm: e.target.value })} /></div>
+          <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Weight (kg)</label><input className="input" type="number" min="20" max="300" placeholder="78" value={calc.weightKg} onChange={e => setCalc({ ...calc, weightKg: e.target.value })} /></div>
+          <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Gender</label>
+            <select className="input" value={calc.gender} onChange={e => setCalc({ ...calc, gender: e.target.value })}>
+              <option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option>
+            </select></div>
+        </div>
+
+        <div className="row-between" style={{ marginTop: 16 }}>
+          <p className="muted small" style={{ margin: 0, maxWidth: 520 }}>
+            {calcBmi && healthyMin
+              ? <><b style={{ color: 'var(--text)' }}>Healthy weight for your height:</b> {healthyMin.toFixed(1)}–{healthyMax.toFixed(1)} kg · {bmiDiff}</>
+              : 'Enter height and weight — your BMI, category and healthy weight range appear instantly.'}
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={saveBmiToProfile} disabled={busy || !calcBmi} style={{ flex: 'none' }}>Save to my profile</button>
+        </div>
+      </section>
+
       <div className="grid two-col" style={{ alignItems: 'start' }}>
         <form className="card" onSubmit={saveProfile}>
           <h3>Personal details</h3><p className="hint" style={{ marginBottom: 16 }}>Shown to the gym admin for your member record.</p>
@@ -133,6 +208,16 @@ export default function Profile() {
           <div className="field"><label className="flabel">Confirm new password</label><input className="input" type="password" required value={pw.confirm} onChange={e => setPw({ ...pw, confirm: e.target.value })} /></div>
           <button className="btn btn-outline" disabled={busy}>Update password</button>
         </form>
+      </div>
+
+      <div className="card">
+        <div className="row-between">
+          <div>
+            <h3>Account</h3>
+            <p className="hint" style={{ margin: '4px 0 0' }}>Sign out of Body Life Fitness Center on this device.</p>
+          </div>
+          <button type="button" className="btn btn-outline" onClick={() => { logout(); navigate('/login', { replace: true }); }}>⎋ Log out</button>
+        </div>
       </div>
     </div>
   );

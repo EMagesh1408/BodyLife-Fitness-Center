@@ -203,6 +203,24 @@ label.flabel{display:block;font-size:13px;font-weight:600;color:var(--muted);mar
 img.avatar{border-radius:13px}
 .photo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 
+/* ---------- gym logo, mobile logout, stronger login animation, BMI ---------- */
+.brand-logo{object-fit:cover;padding:0;display:block}
+img.session-mark{object-fit:cover;padding:0}
+.mobile-logout{display:none}
+@keyframes gradientMove{to{background-position:200% center}}
+@keyframes ringPulse{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.4);opacity:0}}
+.auth-hero h1 em{background:linear-gradient(90deg,#c8f31d,#eaffb0,#7ee2a8,#c8f31d);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gradientMove 3.5s linear infinite}
+.session-check{position:relative}
+.session-check::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--accent);opacity:.6;animation:ringPulse 1.2s ease-out infinite;pointer-events:none}
+
+.bmi-num{font-family:var(--display);font-size:40px;font-weight:800;line-height:1}
+.bmi-gauge{position:relative;display:flex;height:14px;margin:32px 4px 8px}
+.bmi-seg{height:100%}
+.bmi-seg:first-child{border-radius:99px 0 0 99px}
+.bmi-seg:last-child{border-radius:0 99px 99px 0}
+.bmi-marker{position:absolute;top:50%;width:24px;height:24px;border-radius:50%;background:var(--card);border:3px solid var(--text);transform:translate(-50%,-50%);box-shadow:var(--shadow);z-index:2;transition:left .5s ease}
+.bmi-scale{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;font-weight:600;margin:0 2px}
+
 /* ---------- global fit-to-screen safety (no horizontal overflow) ---------- */
 body{overflow-x:clip}
 img{max-width:100%}
@@ -217,6 +235,7 @@ input,select,textarea{max-width:100%}
   .sidebar{position:fixed;left:0;top:0;width:min(280px,84vw);transform:translateX(-105%);transition:transform .25s ease;box-shadow:var(--shadow)}
   .sidebar.open{transform:none}
   .menu-btn{display:grid}
+  .mobile-logout{display:grid}
   .content{padding:16px 12px 104px;width:100%}
   .main-col{width:100%}
   .app-footer{margin-bottom:74px}

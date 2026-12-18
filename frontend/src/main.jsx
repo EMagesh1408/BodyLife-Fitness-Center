@@ -9,3 +9,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter><App /></BrowserRouter>
   </React.StrictMode>
 );
+
+// PWA: register the service worker in production builds only (so dev/HMR is never stale-cached)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
