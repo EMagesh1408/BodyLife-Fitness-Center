@@ -190,7 +190,7 @@ export default function AdminDashboard() {
         <div className="card">
           <div className="row-between"><div><h3>Attendance — last 7 days</h3><p className="hint">Full permanent record for every member</p></div><Link to="/attendance" className="btn btn-ghost btn-sm">Open attendance →</Link></div>
           {attendance.length === 0 ? <div className="empty">No sessions this week yet.</div> : (
-            <div className="table-wrap" style={{ marginTop: 10 }}><table className="table"><thead><tr><th>Member</th><th>Check-in</th><th>Check-out</th><th>Duration</th></tr></thead><tbody>{attendance.map(r => <AttendanceRow key={r._id} row={r} />)}</tbody></table></div>
+            <div className="table-wrap" style={{ marginTop: 10 }}><table className="table"><thead><tr><th>Member</th><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th></tr></thead><tbody>{attendance.map(r => <AttendanceRow key={r._id} row={r} />)}</tbody></table></div>
           )}
         </div>
       )}

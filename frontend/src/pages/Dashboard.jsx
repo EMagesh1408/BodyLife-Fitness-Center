@@ -5,7 +5,7 @@ import { dashboardApi, attendanceApi, errMsg } from '../services/api';
 import StatCard from '../components/common/StatCard';
 import WeeklyChart from '../components/dashboard/WeeklyChart';
 import AttendanceRow from '../components/attendance/AttendanceRow';
-import { fmtTime } from '../utils/date';
+import { fmtTime, fmtDate, fmtDateLong, fmtDateTime, fmtDuration } from '../utils/date';
 import Avatar from '../components/common/Avatar';
 
 export default function Dashboard() {
@@ -19,10 +19,15 @@ export default function Dashboard() {
   useEffect(() => { load(); }, [load]);
 
   const toggleAttendance = async () => {
-    setBusy(true);
+    setBusy(true); setError(''); setToast('');
     try {
-      if (data?.myStatus) { await attendanceApi.checkOut(); setToast('Checked out — session saved. See you next time! 👋'); }
-      else { await attendanceApi.checkIn(); setToast('Checked in — welcome to Body Life Fitness Center! 🏋️'); }
+      if (data?.myStatus) {
+        const { data: res } = await attendanceApi.checkOut();
+        setToast(`Checked out on ${fmtDateTime(res.attendance.checkOut)} (${fmtDuration(res.attendance.durationMinutes)}). See you next time! 👋`);
+      } else {
+        const { data: res } = await attendanceApi.checkIn();
+        setToast(`Checked in on ${fmtDateTime(res.attendance.checkIn)} — welcome to Body Life Fitness Center! 🏋️`);
+      }
       await load();
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
@@ -37,12 +42,12 @@ export default function Dashboard() {
       <div className="hero-card rise">
         <div style={{ position: 'relative', zIndex: 1 }} className="row-between">
           <div>
-            <div className="small" style={{ color: 'var(--accent)', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>{d.weekLabel ? `Week of ${d.weekLabel}` : 'This week'}</div>
+            <div className="small" style={{ color: 'var(--accent)', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>📅 {fmtDateLong(new Date())} · {d.weekLabel ? `Week of ${d.weekLabel}` : 'This week'}</div>
             <h2 style={{ fontSize: 27, margin: '8px 0 6px' }}>Hey {user?.name?.split(' ')[0]} — ready to train?</h2>
             <p style={{ color: '#aab3c5', margin: 0, maxWidth: 520 }}>You've completed {d.myProgress?.done || 0} of {d.myProgress?.total || 0} exercises this week ({d.myProgress?.percent || 0}%). Remaining exercises are waiting in your checklist.</p>
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-              <button className="btn btn-primary btn-lg" onClick={toggleAttendance} disabled={busy}>
-                {busy ? '…' : d.myStatus ? '⏱ Check out' : '▶ Check in now'}
+              <button className="btn btn-primary btn-lg" onClick={toggleAttendance} disabled={busy} title={`${d.myStatus ? 'Check out' : 'Check in'} — ${fmtDateLong(new Date())}, ${fmtTime(new Date())}`}>
+                {busy ? '…' : d.myStatus ? `⏱ Check out · ${fmtDate(new Date())}` : `▶ Check in · ${fmtDate(new Date())}`}
               </button>
               <Link to="/workout" className="btn btn-outline btn-lg" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.25)' }}>Open workout →</Link>
             </div>
@@ -57,7 +62,7 @@ export default function Dashboard() {
       <div className="grid stats-grid">
         <StatCard label="Registered members" value={d.totalMembers ?? '—'} foot="Active members in the gym" icon="👥" tint="#7c6cff" />
         <StatCard label="Currently inside" value={d.currentlyInside ?? '—'} foot={`${d.recentCheckOuts?.length || 0} recent check-outs`} icon="🟢" tint="#2ed573" />
-        <StatCard label="Today's check-ins" value={d.todayCheckIns ?? '—'} foot="Sessions started today" icon="⏱" tint="#ffb020" />
+        <StatCard label="Today's check-ins" value={d.todayCheckIns ?? '—'} foot={`Sessions started ${fmtDate(new Date())}`} icon="⏱" tint="#ffb020" />
         <StatCard label="Gym workout progress" value={`${d.gymProgress?.percent || 0}%`} foot={`${d.gymProgress?.done || 0}/${d.gymProgress?.total || 0} exercises this week`} icon="📈" tint="#ff6b81" />
       </div>
 
@@ -74,7 +79,7 @@ export default function Dashboard() {
               <div key={a._id} className="row-between">
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <Avatar user={a.user} />
-                  <div><div style={{ fontWeight: 700, fontSize: 14 }}>{a.user?.name}</div><div className="faint small">since {fmtTime(a.checkIn)}</div></div>
+                  <div><div style={{ fontWeight: 700, fontSize: 14 }}>{a.user?.name}</div><div className="faint small">in since {fmtDateTime(a.checkIn)}</div></div>
                 </div><span className="chip green"><span className="dot" />Training</span>
               </div>
             ))}
@@ -92,9 +97,9 @@ export default function Dashboard() {
       </div>
 
       <div className="card">
-        <div className="row-between"><div><h3>Recent check-outs</h3><p className="hint">Latest finished sessions today</p></div></div>
-        {(d.recentCheckOuts || []).length === 0 ? <div className="empty">No check-outs yet today.</div> : (
-          <div className="table-wrap"><table className="table"><thead><tr><th>Member</th><th>Check-in</th><th>Check-out</th><th>Duration</th></tr></thead>
+        <div className="row-between"><div><h3>Recent check-outs</h3><p className="hint">Latest finished sessions · {fmtDateLong(new Date())}</p></div></div>
+        {(d.recentCheckOuts || []).length === 0 ? <div className="empty">No check-outs yet today ({fmtDate(new Date())}).</div> : (
+          <div className="table-wrap"><table className="table"><thead><tr><th>Member</th><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th></tr></thead>
             <tbody>{d.recentCheckOuts.map(r => <AttendanceRow key={r._id} row={r} />)}</tbody></table></div>
         )}
       </div>

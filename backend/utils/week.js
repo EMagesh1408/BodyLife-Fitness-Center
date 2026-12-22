@@ -21,4 +21,20 @@ function dateKeyRange(fromKey, toKeyVal) {
   while (cur <= end) { out.push(toKey(cur)); cur.setDate(cur.getDate() + 1); }
   return out;
 }
-module.exports = { toKey, todayKey, startOfDay, getWeekStart, weekLabel, dateKeyRange };
+// Attach explicit check-in/out calendar dates (YYYY-MM-DD) + duration to a lean attendance row.
+// `date` is the session day; checkInDate/checkOutDate are derived from the actual timestamps.
+function enrichAttendance(row) {
+  if (!row) return row;
+  const checkIn = row.checkIn ? new Date(row.checkIn) : null;
+  const checkOut = row.checkOut ? new Date(row.checkOut) : null;
+  return {
+    ...row,
+    date: row.date || (checkIn ? toKey(checkIn) : todayKey()),
+    checkInDate: checkIn ? toKey(checkIn) : row.date,
+    checkOutDate: checkOut ? toKey(checkOut) : null,
+    durationMinutes: checkOut && checkIn ? Math.round((checkOut - checkIn) / 60000) : null,
+  };
+}
+const isDateKey = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+
+module.exports = { toKey, todayKey, startOfDay, getWeekStart, weekLabel, dateKeyRange, enrichAttendance, isDateKey };

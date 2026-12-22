@@ -27,7 +27,7 @@ Open http://localhost:5173 and log in as the admin. **There are no demo accounts
 
 ## Features
 - **Auth & members** — register/login, bcrypt hashing, JWT, protected routes + APIs, profile management, admin member CRUD (add/edit/deactivate/remove).
-- **Attendance** — one-tap check-in/check-out with automatic date/time, duplicate active check-in blocked (409), live "who's inside", daily/weekly(7d)/monthly(30d) stats, permanent history.
+- **Attendance** — one-tap check-in/check-out stamped with the **current date + time** (shown everywhere as date *and* time, e.g. "Tue, 22 Dec 2026 · 6:30 AM"), live clock & in-gym elapsed timer, duplicate active check-in blocked (409), live "who's inside", daily/weekly(7d)/monthly(30d) stats, specific-date filtering (`?date=YYYY-MM-DD`), permanent history. API rows carry `date`, `checkInDate`, `checkOutDate` and `durationMinutes`.
 - **Smart workout tracking** — Chest, Back, Shoulders, Biceps, Triceps, Legs, Abs, Cardio × 6–8 exercises with variations. Per-member **weekly cycles** (Mon–Sun) snapshot the library; tick exercises off, log sets/reps/weight per exercise, remaining exercises stay pending for the next session. New weeks are new documents — history is preserved forever.
 - **Live dashboard** — total members, currently inside, today's check-ins, recent check-outs, today's workout activity, weekly attendance chart, personal + gym-wide workout progress.
 - **Admin panel** — member management, all attendance records, per-member workout reports, workout category/exercise library management, gym settings (name, hours, capacity).

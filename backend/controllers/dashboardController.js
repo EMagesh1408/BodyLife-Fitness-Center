@@ -2,7 +2,7 @@ const User = require('../models/User');
 const Attendance = require('../models/Attendance');
 const WorkoutCycle = require('../models/WorkoutCycle');
 const { asyncHandler } = require('../middleware/auth');
-const { todayKey, getWeekStart, dateKeyRange, toKey } = require('../utils/week');
+const { todayKey, getWeekStart, dateKeyRange, toKey, enrichAttendance } = require('../utils/week');
 const workoutCtrl = require('./workoutController');
 
 // GET /api/dashboard — live gym overview
@@ -40,11 +40,12 @@ exports.getDashboard = asyncHandler(async (req, res) => {
   })));
 
   res.json({
+    today,
     totalMembers,
     currentlyInside: inside.length,
-    insideList: inside,
+    insideList: inside.map(enrichAttendance),
     todayCheckIns,
-    recentCheckOuts: recentOuts,
+    recentCheckOuts: recentOuts.map(enrichAttendance),
     weeklyAttendance: Object.values(byDay),
     myProgress,
     gymProgress: { done: gymDone, total: gymTotal, percent: gymTotal ? Math.round(gymDone / gymTotal * 100) : 0 },
