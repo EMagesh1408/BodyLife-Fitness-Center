@@ -21,7 +21,6 @@ const exerciseEntrySchema = new mongoose.Schema({
   defaultReps: { type: Number, default: 10 },
   restSeconds: { type: Number, default: 60 },
   guideSteps: [{ type: String }],
-  animationUrl: { type: String, default: '' },
   kcalEstimate: { type: Number, default: 0 }, // filled on log/toggle from sets×reps×MET
   completed: { type: Boolean, default: false },
   completedAt: { type: Date, default: null },

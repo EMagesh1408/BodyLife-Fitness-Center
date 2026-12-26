@@ -32,7 +32,6 @@ const snapshot = (e) => ({
   exercise: e._id, name: e.name, targetMuscle: e.targetMuscle, variation: e.variation || '',
   met: e.met || metFor(e.name), defaultSets: e.defaultSets || 4, defaultReps: e.defaultReps || 10,
   restSeconds: e.restSeconds || 60, guideSteps: e.guideSteps?.length ? e.guideSteps : guideStepsFor(e.name, e.variation, e.targetMuscle),
-  animationUrl: e.animationUrl || '',
 });
 
 /** Pick this week's exercises per category.

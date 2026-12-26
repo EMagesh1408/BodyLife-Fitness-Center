@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { todayKey } from '../../utils/date';
 
 import { estimateExerciseKcal } from '../../utils/fitness';
+import { categoryImage } from './categoryImages';
 
-/** Smart checkbox row: tick to complete, log sets/reps/weight inline, open animated guide. */
+/** Smart checkbox row: photo thumbnail, tick to complete, log sets/reps/weight, open photo guide. */
 export default function ExerciseRow({ categoryId, categoryName = '', exercise, onToggle, onLog, onGuide, busy, weightKg }) {
   const latest = exercise.logs?.[exercise.logs.length - 1];
   const [form, setForm] = useState({
@@ -23,6 +24,11 @@ export default function ExerciseRow({ categoryId, categoryName = '', exercise, o
     <div className={`ex-row ${exercise.completed ? 'done' : ''}`}>
       <button className={`check ${exercise.completed ? 'on' : ''}`} disabled={busy}
         onClick={() => onToggle(categoryId, exercise._id, !exercise.completed)} aria-label="Toggle exercise">✓</button>
+      <button type="button" className="ex-thumb" onClick={() => onGuide?.(exercise, categoryName)}
+        title={`View ${exercise.name} photo guide`} aria-label={`Photo guide for ${exercise.name}`}>
+        <img src={categoryImage(categoryName)} alt="" loading="lazy" />
+        <span className="ex-thumb-play" aria-hidden="true">🖼</span>
+      </button>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="row-between" style={{ gap: 8 }}>
           <div>
@@ -30,7 +36,7 @@ export default function ExerciseRow({ categoryId, categoryName = '', exercise, o
             {exercise.targetMuscle && <span className="muted small"> · {exercise.targetMuscle}</span>}
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => onGuide?.(exercise, categoryName)} title="Animated how-to guide">🎬 How to</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => onGuide?.(exercise, categoryName)} title="Photo how-to guide">🖼 How to</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setEditing(v => !v)}>
               {exercise.logs?.length ? `${latest.sets || 0}×${latest.reps || 0}${latest.weightKg ? ` · ${latest.weightKg}kg` : ''} ✎` : 'Log sets'}
             </button>

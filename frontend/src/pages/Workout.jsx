@@ -6,19 +6,7 @@ import ExerciseGuide from '../components/workout/ExerciseGuide';
 import { useAuth } from '../context/AuthContext';
 import { cycleKcal } from '../utils/fitness';
 import { todayKey } from '../utils/date';
-import chestImg from '../assets/workouts/chest.jpg';
-import backImg from '../assets/workouts/back.jpg';
-import shouldersImg from '../assets/workouts/shoulders.jpg';
-import bicepsImg from '../assets/workouts/biceps.jpg';
-import tricepsImg from '../assets/workouts/triceps.jpg';
-import legsImg from '../assets/workouts/legs.jpg';
-import absImg from '../assets/workouts/abs.jpg';
-import cardioImg from '../assets/workouts/cardio.jpg';
-
-const CAT_IMAGES = {
-  chest: chestImg, back: backImg, shoulders: shouldersImg, biceps: bicepsImg,
-  triceps: tricepsImg, legs: legsImg, abs: absImg, cardio: cardioImg,
-};
+import { categoryImage as CAT_IMAGES_FN } from '../components/workout/categoryImages';
 
 const CAT_META = {
   Chest: ['🫁', '#f0655a'], Back: ['🦍', '#4f9cf9'], Shoulders: ['🏔️', '#ffb020'], Biceps: ['💪', '#a55eea'],
@@ -111,6 +99,10 @@ export default function Workout() {
         (!query || e.name.toLowerCase().includes(query.toLowerCase()))),
     })).filter(c => c.visible.length);
   }, [cycle, filter, query]);
+
+  // Auto-dismiss toast + today's focus (matches the Mon–Sat rotation in the 7-day strip)
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 5000); return () => clearTimeout(t); }, [toast]);
+  const todayIdx = (new Date().getDay() + 6) % 7; // Mon=0 … Sun=6
 
   if (loading) return <div className="spinner" />;
   if (!cycle) return <div className="alert err">{error || 'Could not load your workout plan.'}</div>;
@@ -222,13 +214,14 @@ export default function Workout() {
       {categories.length === 0 && <div className="card empty"><div className="big">🎉</div>{filter === 'remaining' ? 'Nothing left — every exercise is completed this week!' : 'No exercises match this filter.'}</div>}
 
       <div className="grid two-col" style={{ alignItems: 'start' }}>
-        {categories.map(cat => {
+        {categories.map((cat, ci) => {
           const [icon, color] = CAT_META[cat.categoryName] || ['🏋️', '#7c6cff'];
           const done = cat.exercises.filter(e => e.completed).length;
+          const isToday = todayIdx < 6 && cycle.categories.findIndex(c => c._id === cat._id) % 6 === todayIdx;
           return (
-            <section key={cat._id} className="card rise workout-card">
+            <section key={cat._id} className={`card rise workout-card ${isToday ? 'today-focus' : ''}`} id={`cat-${cat._id}`}>
               <div className="cat-banner">
-                <img src={CAT_IMAGES[cat.categoryName.toLowerCase()]} alt={`${cat.categoryName} workout`} loading="lazy" />
+                <img src={CAT_IMAGES_FN(cat.categoryName)} alt={`${cat.categoryName} workout`} loading="lazy" />
                 <div className="cat-banner-overlay">
                   <div className="cat-banner-title">
                     <span className="cat-banner-ic" style={{ background: color }}>{icon}</span>
@@ -237,13 +230,14 @@ export default function Workout() {
                       <div>{done}/{cat.exercises.length} completed this week</div>
                     </div>
                   </div>
+                  {isToday && <span className="chip amber today-badge">📅 Today's focus</span>}
                   <span className="chip cat-pct">{Math.round(done / Math.max(1, cat.exercises.length) * 100)}%</span>
                 </div>
               </div>
               <div className="workout-card-body">
                 <div className="progress" style={{ marginBottom: 8 }}><div style={{ width: `${cat.exercises.length ? done / cat.exercises.length * 100 : 0}%`, background: color }} /></div>
                 {cat.visible.map(ex => (
-                  <ExerciseRow key={ex._id} categoryId={cat._id} categoryName={cat.categoryName} exercise={ex} onToggle={onToggle} onLog={onLog} busy={busyId === ex._id} weightKg={user?.weightKg} onGuide={(exercise, categoryName) => setGuide({ exercise, categoryName })} />
+                  <ExerciseRow key={ex._id} categoryId={cat._id} categoryName={cat.categoryName} exercise={ex} onToggle={onToggle} onLog={onLog} busy={busyId === ex._id} weightKg={user?.weightKg} onGuide={(exercise) => setGuide({ exercise, categoryName: cat.categoryName, categoryId: cat._id, siblings: cat.exercises })} />
                 ))}
               </div>
             </section>
@@ -251,7 +245,10 @@ export default function Workout() {
         })}
       </div>
 
-      {guide && <ExerciseGuide exercise={guide.exercise} categoryName={guide.categoryName} weightKg={user?.weightKg} onClose={() => setGuide(null)} />}
+      {guide && <ExerciseGuide exercise={guide.exercise} categoryName={guide.categoryName} siblings={guide.siblings || []} weightKg={user?.weightKg}
+        onSelectExercise={(exercise) => setGuide(g => ({ ...g, exercise }))}
+        onMarkDone={(exercise) => onToggle(guide.categoryId, exercise._id, true)}
+        onClose={() => setGuide(null)} />}
     </div>
   );
 }

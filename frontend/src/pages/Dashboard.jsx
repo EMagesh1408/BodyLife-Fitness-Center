@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { dashboardApi, attendanceApi, errMsg } from '../services/api';
+import { dashboardApi, attendanceApi, favoritesApi, errMsg } from '../services/api';
 import StatCard from '../components/common/StatCard';
 import WeeklyChart from '../components/dashboard/WeeklyChart';
 import AttendanceRow from '../components/attendance/AttendanceRow';
@@ -15,6 +15,9 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
+  const [favMembers, setFavMembers] = useState([]);
+  useEffect(() => { favoritesApi.list().then(({ data }) => setFavMembers(data)).catch(() => {}); }, []);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 6000); return () => clearTimeout(t); }, [toast]);
 
   const load = useCallback(() => dashboardApi.get().then(({ data }) => setData(data)).catch(e => setError(errMsg(e, 'Could not load dashboard. Is the API running?'))), []);
   useEffect(() => { load(); }, [load]);
@@ -66,6 +69,25 @@ export default function Dashboard() {
         <StatCard label="Today's check-ins" value={d.todayCheckIns ?? '—'} foot={`Sessions started ${fmtDate(new Date())}`} icon="⏱" tint="#ffb020" />
         <StatCard label="Gym workout progress" value={`${d.gymProgress?.percent || 0}%`} foot={`${d.gymProgress?.done || 0}/${d.gymProgress?.total || 0} exercises this week`} icon="📈" tint="#ff6b81" />
       </div>
+
+      {favMembers.length > 0 && (
+        <div className="card fav-strip rise">
+          <div className="row-between">
+            <div><h3>⭐ Your favorites</h3><p className="hint">Live status · you'll get a push when they check in/out</p></div>
+            <Link to="/profile" className="btn btn-ghost btn-sm">Manage →</Link>
+          </div>
+          <div className="fav-chips">
+            {favMembers.map(m => {
+              const inside = (d.insideList || []).some(a => String(a.user?._id) === String(m._id));
+              return (
+                <span key={m._id} className={`chip ${inside ? 'green' : ''}`} title={inside ? 'Inside now' : 'Away'}>
+                  <span className="dot" style={inside ? {} : { opacity: .35, boxShadow: 'none' }} />{m.name}{inside ? ' · training now' : ''}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid two-col">
         <div className="card">
