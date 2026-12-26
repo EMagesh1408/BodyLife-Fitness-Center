@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { authApi, attendanceApi, workoutApi, errMsg } from '../services/api';
+import { authApi, attendanceApi, workoutApi, favoritesApi, pushApi, errMsg } from '../services/api';
+import { subscribeToPush, unsubscribeFromPush, currentSubscription, pushSupported } from '../services/push';
+import { bmiInfo, caloriePlan, cycleKcal, ACTIVITY } from '../utils/fitness';
 import StatCard from '../components/common/StatCard';
 import { fmtDate } from '../utils/date';
 import Avatar from '../components/common/Avatar';
@@ -9,7 +11,10 @@ import Avatar from '../components/common/Avatar';
 export default function Profile() {
   const { user, refreshUser, logout } = useAuth();
   const navigate = useNavigate();
-  const [calc, setCalc] = useState({ heightCm: '', weightKg: '', gender: '' });
+  const [calc, setCalc] = useState({ heightCm: '', weightKg: '', gender: '', activityLevel: 'moderate', calGoal: 'maintain' });
+  const [members, setMembers] = useState([]);
+  const [favQuery, setFavQuery] = useState('');
+  const [pushState, setPushState] = useState({ supported: pushSupported(), subscribed: false, busy: false });
   const [form, setForm] = useState({ name: '', email: '', phone: '', weightKg: '', heightCm: '', goal: '', gender: '', dateOfBirth: '' });
   const photoRef = useRef(null);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
@@ -22,10 +27,12 @@ export default function Profile() {
   useEffect(() => {
     if (user) {
       setForm({ name: user.name || '', email: user.email || '', phone: user.phone || '', weightKg: user.weightKg || '', heightCm: user.heightCm || '', goal: user.goal || '', gender: user.gender || '', dateOfBirth: (user.dateOfBirth || '').slice(0, 10) });
-      setCalc({ heightCm: user.heightCm || '', weightKg: user.weightKg || '', gender: user.gender || '' });
+      setCalc(c => ({ ...c, heightCm: user.heightCm || '', weightKg: user.weightKg || '', gender: user.gender || '', activityLevel: user.activityLevel || 'moderate' }));
     }
     attendanceApi.stats(30).then(({ data }) => setStats(data)).catch(() => {});
     workoutApi.weekly().then(({ data }) => setCycle(data)).catch(() => {});
+    favoritesApi.members().then(({ data }) => setMembers(data)).catch(() => {});
+    currentSubscription().then(s => setPushState(p => ({ ...p, subscribed: !!s }))).catch(() => {});
   }, [user]);
 
   const saveProfile = async (e) => {
@@ -70,19 +77,18 @@ export default function Profile() {
     e.target.value = '';
   };
 
-  // ---- BMI Calculator ----
-  const calcBmi = calc.heightCm && calc.weightKg ? Number(calc.weightKg) / Math.pow(Number(calc.heightCm) / 100, 2) : null;
-  const bmiCat = !calcBmi ? null : calcBmi < 18.5
-    ? { label: 'Underweight', color: '#38bdf8' }
-    : calcBmi < 25 ? { label: 'Healthy', color: '#2ed573' }
-    : calcBmi < 30 ? { label: 'Overweight', color: '#ffb020' }
-    : { label: 'Obese', color: '#ff5c6c' };
-  const healthyMin = calc.heightCm ? 18.5 * Math.pow(Number(calc.heightCm) / 100, 2) : null;
-  const healthyMax = calc.heightCm ? 24.9 * Math.pow(Number(calc.heightCm) / 100, 2) : null;
-  const bmiDiff = (calcBmi && healthyMin) ? (calcBmi < 18.5
-    ? `Gain ${(healthyMin - Number(calc.weightKg)).toFixed(1)} kg to reach the healthy range`
-    : calcBmi >= 25 ? `Lose ${(Number(calc.weightKg) - healthyMax).toFixed(1)} kg to reach the healthy range`
+  // ---- BMI + calorie calculator (BMI, BMR, TDEE, macros, water, workout burn) ----
+  const bmiData = bmiInfo(calc);
+  const calcBmi = bmiData?.bmi || null;
+  const bmiCat = bmiData ? { label: bmiData.category, color: bmiData.color } : null;
+  const healthyMin = bmiData?.healthyMin ?? null;
+  const healthyMax = bmiData?.healthyMax ?? null;
+  const bmiDiff = bmiData ? (bmiData.bmi < 18.5
+    ? `Gain ${bmiData.diffKg.toFixed(1)} kg to reach the healthy range`
+    : bmiData.bmi >= 25 ? `Lose ${bmiData.diffKg.toFixed(1)} kg to reach the healthy range`
     : 'Within the healthy range — keep it up 💪') : '';
+  const calPlan = caloriePlan({ ...calc, dateOfBirth: form.dateOfBirth || user?.dateOfBirth });
+  const weekKcal = cycleKcal(cycle, user?.weightKg || calc.weightKg);
   const saveBmiToProfile = async () => {
     setBusy(true); setErr(''); setMsg('');
     try {
@@ -90,9 +96,30 @@ export default function Profile() {
         weightKg: calc.weightKg ? Number(calc.weightKg) : null,
         heightCm: calc.heightCm ? Number(calc.heightCm) : null,
         gender: calc.gender || undefined,
+        activityLevel: calc.activityLevel,
       });
       await refreshUser(); setMsg('BMI details saved to your profile ✓');
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+
+  // ---- Favorite members + push notifications ----
+  const favIds = (user?.favorites || []).map(String);
+  const toggleFavorite = async (id) => {
+    setBusy(true); setErr('');
+    try {
+      if (favIds.includes(String(id))) await favoritesApi.remove(id); else await favoritesApi.add(id);
+      await refreshUser();
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+  const toggleNotify = async (enabled) => {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      await pushApi.preferences(enabled);
+      if (enabled) { await subscribeToPush(); setPushState(p => ({ ...p, subscribed: true })); }
+      else { await unsubscribeFromPush(); setPushState(p => ({ ...p, subscribed: false })); }
+      await refreshUser(); setMsg(enabled ? 'Favorite alerts ON — you’ll be notified when a favorite checks in/out 🔔' : 'Favorite alerts OFF.');
+    } catch (e) { setErr(errMsg(e, 'Could not update notification settings — is push configured on the server?')); await refreshUser().catch(() => {}); }
+    finally { setBusy(false); }
   };
 
   const bmi = form.weightKg && form.heightCm ? (form.weightKg / Math.pow(form.heightCm / 100, 2)).toFixed(1) : null;
@@ -158,23 +185,83 @@ export default function Profile() {
           <div className="bmi-scale"><span>14</span><span>18.5</span><span>25</span><span>30</span><span>40+</span></div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 18 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 12, marginTop: 18 }}>
           <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Height (cm)</label><input className="input" type="number" min="100" max="250" placeholder="178" value={calc.heightCm} onChange={e => setCalc({ ...calc, heightCm: e.target.value })} /></div>
           <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Weight (kg)</label><input className="input" type="number" min="20" max="300" placeholder="78" value={calc.weightKg} onChange={e => setCalc({ ...calc, weightKg: e.target.value })} /></div>
           <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Gender</label>
             <select className="input" value={calc.gender} onChange={e => setCalc({ ...calc, gender: e.target.value })}>
               <option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option>
             </select></div>
+          <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Age (from DOB below)</label><input className="input" type="number" disabled value={calPlan?.age ?? ''} placeholder="—" /></div>
+          <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Activity level</label>
+            <select className="input" value={calc.activityLevel} onChange={e => setCalc({ ...calc, activityLevel: e.target.value })}>
+              {Object.entries(ACTIVITY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select></div>
+          <div className="field" style={{ marginBottom: 0 }}><label className="flabel">Calorie goal</label>
+            <select className="input" value={calc.calGoal} onChange={e => setCalc({ ...calc, calGoal: e.target.value })}>
+              <option value="lose">🔥 Lose fat (−500 kcal)</option><option value="maintain">⚖️ Maintain</option><option value="gain">💪 Gain muscle (+300 kcal)</option>
+            </select></div>
         </div>
 
+        {calcBmi && calPlan && (
+          <div className="bmi-results">
+            {[
+              ['BMI Prime', bmiData.prime.toFixed(2), '1.00 = top of healthy range', '📏'],
+              ['BMR (resting)', `${calPlan.bmr} kcal`, 'calories at complete rest', '😴'],
+              ['TDEE (maintenance)', `${calPlan.tdee} kcal/day`, 'eat this to stay the same', '⚡'],
+              [calc.calGoal === 'lose' ? 'Fat-loss target' : calc.calGoal === 'gain' ? 'Muscle-gain target' : 'Daily target', `${calPlan.targetCalories} kcal`, `${calPlan.delta > 0 ? '+' : ''}${calPlan.delta} kcal vs maintenance`, '🎯'],
+              ['Protein', `${calPlan.proteinG} g/day`, '≈ 2.0 g per kg bodyweight', '🥩'],
+              [`Carbs / Fats`, `${calPlan.carbsG}g / ${calPlan.fatG}g`, 'remaining calories split', '🍚'],
+              ['Water', `${(calPlan.waterMl / 1000).toFixed(1)} L/day`, `≈ ${calPlan.waterGlasses} glasses (35 ml/kg)`, '💧'],
+              ['Burned this week', `~${weekKcal} kcal`, `${cycle?.done || 0}/${cycle?.total || 0} exercises · from logged sets×reps`, '🔥'],
+            ].map(([label, value, foot, icon]) => (
+              <div key={label} className="bmi-result"><div className="small muted">{icon} {label}</div><div className="bmi-result-val">{value}</div><div className="faint small">{foot}</div></div>
+            ))}
+          </div>
+        )}
+
         <div className="row-between" style={{ marginTop: 16 }}>
-          <p className="muted small" style={{ margin: 0, maxWidth: 520 }}>
+          <p className="muted small" style={{ margin: 0, maxWidth: 560 }}>
             {calcBmi && healthyMin
-              ? <><b style={{ color: 'var(--text)' }}>Healthy weight for your height:</b> {healthyMin.toFixed(1)}–{healthyMax.toFixed(1)} kg · {bmiDiff}</>
-              : 'Enter height and weight — your BMI, category and healthy weight range appear instantly.'}
+              ? <><b style={{ color: 'var(--text)' }}>Healthy weight:</b> {healthyMin.toFixed(1)}–{healthyMax.toFixed(1)} kg · {bmiDiff}{calPlan && <> · At ~{calPlan.targetCalories} kcal/day you'd {calc.calGoal === 'lose' ? 'lose ≈0.5 kg/week' : calc.calGoal === 'gain' ? 'gain lean mass steadily' : 'maintain weight'} (estimate, not medical advice).</>}</>
+              : 'Enter height & weight (add DOB below for exact BMR) — BMI, BMR, TDEE, macros, water and calories burned appear instantly.'}
           </p>
           <button type="button" className="btn btn-primary btn-sm" onClick={saveBmiToProfile} disabled={busy || !calcBmi} style={{ flex: 'none' }}>Save to my profile</button>
         </div>
+      </section>
+
+      {/* ---------- Favorite members + push notifications ---------- */}
+      <section className="card rise">
+        <div className="row-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div>
+            <h3>⭐ Favorite members</h3>
+            <p className="hint">Star a member and — with alerts ON — you'll get a push the moment they check in or out. You'll never be notified about yourself.</p>
+          </div>
+          <label className="notify-toggle">
+            <span>{user?.notifyFavorites === false ? '🔕 Favorite alerts OFF' : '🔔 Favorite alerts ON'}</span>
+            <input type="checkbox" checked={user?.notifyFavorites !== false} disabled={busy || !pushState.supported && user?.notifyFavorites !== false}
+              onChange={e => toggleNotify(e.target.checked)} />
+          </label>
+        </div>
+        {!pushState.supported && <p className="hint" style={{ marginTop: 8 }}>⚠️ This browser doesn't support push (needs HTTPS + Chrome/Edge/Safari PWA install).</p>}
+        {pushState.supported && !pushState.subscribed && user?.notifyFavorites !== false && (
+          <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 12 }} onClick={() => toggleNotify(true)} disabled={busy}>🔔 Enable Notifications</button>
+        )}
+        <input className="input" style={{ marginTop: 14 }} placeholder="🔎 Search members to favorite…" value={favQuery} onChange={e => setFavQuery(e.target.value)} />
+        <div className="fav-list">
+          {members.filter(m => !favQuery || m.name.toLowerCase().includes(favQuery.toLowerCase())).slice(0, 30).map(m => {
+            const isFav = favIds.includes(String(m._id));
+            return (
+              <div key={m._id} className="fav-row">
+                <Avatar user={m} className="avatar sm" />
+                <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{m.name}</b><div className="faint small">{m.isInside ? '🟢 Inside now' : 'Away'} · {m.role}</div></div>
+                <button type="button" className={`fav-star ${isFav ? 'on' : ''}`} disabled={busy} onClick={() => toggleFavorite(m._id)} title={isFav ? 'Remove from favorites' : 'Add to favorites'}>{isFav ? '★' : '☆'}</button>
+              </div>
+            );
+          })}
+          {members.length === 0 && <p className="hint" style={{ marginTop: 10 }}>No other members yet — favorites appear here once people join.</p>}
+        </div>
+        <p className="faint small" style={{ marginTop: 8 }}>{favIds.length} favorite{favIds.length === 1 ? '' : 's'} · alerts go only to people who favorited you.</p>
       </section>
 
       <div className="grid two-col" style={{ alignItems: 'start' }}>

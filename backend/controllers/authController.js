@@ -37,7 +37,7 @@ exports.updateProfile = asyncHandler(async (req, res) => {
     if (taken) return res.status(409).json({ message: 'That email is already used by another account' });
     req.user.email = newEmail;
   }
-  const allowed = ['name', 'phone', 'weightKg', 'heightCm', 'goal', 'gender', 'dateOfBirth', 'avatar'];
+  const allowed = ['name', 'phone', 'weightKg', 'heightCm', 'goal', 'gender', 'dateOfBirth', 'avatar', 'notifyFavorites', 'activityLevel'];
   allowed.forEach(k => { if (req.body[k] !== undefined) req.user[k] = req.body[k]; });
   await req.user.save();
   res.json({ user: req.user.toSafeJSON() });

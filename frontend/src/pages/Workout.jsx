@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { workoutApi, errMsg } from '../services/api';
 import ExerciseRow from '../components/workout/ExerciseRow';
+import ExerciseGuide from '../components/workout/ExerciseGuide';
+import { useAuth } from '../context/AuthContext';
+import { cycleKcal } from '../utils/fitness';
 import { todayKey } from '../utils/date';
 import chestImg from '../assets/workouts/chest.jpg';
 import backImg from '../assets/workouts/back.jpg';
@@ -22,8 +25,16 @@ const CAT_META = {
   Triceps: ['🔱', '#2ed573'], Legs: ['🦵', '#ff6b81'], Abs: ['🧲', '#1dd1a1'], Cardio: ['❤️', '#ff4757'],
 };
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
 export default function Workout() {
+  const { user } = useAuth();
   const [cycle, setCycle] = useState(null);
+  const [guide, setGuide] = useState(null); // {exercise, categoryName}
+  const [library, setLibrary] = useState([]);
+  const [plan, setPlan] = useState({ planMode: 'fixed', weeklyExerciseCount: 4, customPlan: [] });
+  const [planBusy, setPlanBusy] = useState(false);
+  const [showPlan, setShowPlan] = useState(false);
   const [filter, setFilter] = useState('all'); // all | remaining | done
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
@@ -32,9 +43,40 @@ export default function Workout() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    try { const { data } = await workoutApi.weekly(todayKey()); setCycle(data); }
-    catch (e) { setError(errMsg(e)); } finally { setLoading(false); }
+    try {
+      const [{ data }, planRes, libRes] = await Promise.allSettled([
+        workoutApi.weekly(todayKey()), workoutApi.myPlan(), workoutApi.categories(),
+      ]).then(r => r.map(x => x.status === 'fulfilled' ? x.value : { data: null }));
+      setCycle(data);
+      if (planRes.data) setPlan({ planMode: planRes.data.planMode || 'fixed', weeklyExerciseCount: planRes.data.weeklyExerciseCount || 4, customPlan: planRes.data.customPlan || [] });
+      if (libRes.data) setLibrary(libRes.data);
+    } catch (e) { setError(errMsg(e)); } finally { setLoading(false); }
   }, []);
+
+  const savePlan = async () => {
+    setPlanBusy(true); setError('');
+    try {
+      const customPlan = plan.planMode === 'custom'
+        ? library.map(c => {
+            const picked = (plan.customPlan.find(p => String(p.category) === String(c._id))?.exerciseIds || []).map(String);
+            return picked.length ? { category: c._id, categoryName: c.name, exerciseIds: picked } : null;
+          }).filter(Boolean)
+        : [];
+      const { data } = await workoutApi.saveMyPlan({ planMode: plan.planMode, weeklyExerciseCount: Number(plan.weeklyExerciseCount), customPlan });
+      setCycle(data);
+      setToast(`Plan saved (${data.planMode})${data.rotationLabel ? ` · ${data.rotationLabel}` : ''}${data.appliedFrom?.startsWith('next') ? ' — applies from next week, this week already started.' : ' — applied to this week.'}`);
+      setShowPlan(false);
+    } catch (e) { setError(errMsg(e)); } finally { setPlanBusy(false); }
+  };
+
+  const toggleCustomExercise = (catId, exId) => setPlan(p => {
+    const next = (p.customPlan || []).map(x => ({ ...x }));
+    let entry = next.find(x => String(x.category) === String(catId));
+    if (!entry) { entry = { category: catId, exerciseIds: [] }; next.push(entry); }
+    entry.exerciseIds = entry.exerciseIds.map(String).includes(String(exId))
+      ? entry.exerciseIds.filter(id => String(id) !== String(exId)) : [...entry.exerciseIds, exId];
+    return { ...p, customPlan: next };
+  });
   useEffect(() => { load(); }, [load]);
 
   const onToggle = async (categoryId, exerciseId, completed) => {
@@ -84,7 +126,11 @@ export default function Workout() {
             <div>
               <div className="small" style={{ color: 'var(--accent)', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>Week of {cycle.weekLabel}</div>
               <h2 style={{ fontSize: 26, margin: '8px 0 6px' }}>{cycle.percent === 100 ? 'Week complete — champion! 🏆' : `${cycle.done} of ${cycle.total} exercises done`}</h2>
-              <p style={{ color: '#aab3c5', margin: 0, maxWidth: 560 }}>Tick what you finish today. Whatever remains stays pending and is shown first next session — completed exercises are always preserved.</p>
+              <p style={{ color: '#aab3c5', margin: 0, maxWidth: 560 }}>
+                {cycle.planMode === 'custom' ? '🛠 Custom plan' : `🔁 Fixed rotation${cycle.rotationLabel ? ` · ${cycle.rotationLabel}` : ''}`} · {cycle.total} exercises this week ·
+                🔥 ~{cycleKcal(cycle, user?.weightKg)} kcal burned so far. Tick what you finish today — completed exercises are always preserved.
+              </p>
+              {cycle.nextWeekNames?.length > 0 && <p style={{ color: '#c8f31d', margin: '8px 0 0', fontSize: 13 }}>Next week brings the other set: {cycle.nextWeekNames.slice(0, 6).join(', ')}{cycle.nextWeekNames.length > 6 ? ` +${cycle.nextWeekNames.length - 6} more` : ''} — no repeats of this week's work.</p>}
             </div>
             <div style={{ textAlign: 'center', minWidth: 110 }}>
               <div style={{ fontFamily: 'var(--display)', fontSize: 44, fontWeight: 800, color: 'var(--accent)' }}>{cycle.percent}%</div>
@@ -95,9 +141,73 @@ export default function Workout() {
           <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
             <Link to="/workout-history" className="btn btn-outline btn-sm" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.25)' }}>↺ History</Link>
             <button className="btn btn-ghost btn-sm" onClick={startNewWeekEarly}>Start next week early</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setShowPlan(v => !v)}>🗓 {showPlan ? 'Hide plan' : '1-week plan: fixed / custom'}</button>
           </div>
         </div>
       </div>
+
+      {/* 7-day view: categories rotate Mon–Sat, Sunday rest */}
+      <div className="card week-strip-card">
+        <h3>🗓 This week's 7-day plan</h3>
+        <p className="hint" style={{ marginBottom: 12 }}>{cycle.planMode === 'custom' ? 'Your custom picks for this week.' : `Fixed rotation — ${cycle.rotationLabel || 'full library'} this week, a different set next week.`}</p>
+        <div className="week-strip">
+          {DAYS.map((d, i) => {
+            const cats = i === 6 ? [] : cycle.categories.filter((_, ci) => ci % 6 === i);
+            const todayIdx = (new Date().getDay() + 6) % 7;
+            return (
+              <div key={d} className={`week-day ${i === todayIdx ? 'today' : ''}`}>
+                <b>{d}{i === todayIdx ? ' · today' : ''}</b>
+                {i === 6 ? <span className="faint small">Rest & recover 😴</span>
+                  : cats.length ? cats.map(c => <span key={c._id} className="small">{(CAT_META[c.categoryName]?.[0] || '🏋️')} {c.categoryName} ({c.exercises.length})</span>)
+                  : <span className="faint small">—</span>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {showPlan && (
+        <div className="card rise plan-card">
+          <h3>🛠 Customize your 1-week plan</h3>
+          <p className="hint" style={{ marginBottom: 14 }}>
+            <b>Fixed:</b> pick how many exercises per muscle per week — the rest automatically becomes next week's plan (e.g. 8 chest moves, 4 this week, the other 4 next week).
+            <b> Custom:</b> hand-pick the exact exercises for this week.
+          </p>
+          <div className="filter-chips" style={{ marginBottom: 14 }}>
+            {[['fixed', '🔁 Fixed rotation'], ['custom', '🎚 Custom picks']].map(([v, l]) =>
+              <button key={v} className={`fchip ${plan.planMode === v ? 'active' : ''}`} onClick={() => setPlan(p => ({ ...p, planMode: v }))}>{l}</button>)}
+          </div>
+          {plan.planMode === 'fixed' && (
+            <div className="field" style={{ maxWidth: 320 }}>
+              <label className="flabel">Exercises per muscle group / week</label>
+              <select className="input" value={plan.weeklyExerciseCount} onChange={e => setPlan(p => ({ ...p, weeklyExerciseCount: e.target.value }))}>
+                {[1, 2, 3, 4, 5, 6, 8].map(n => <option key={n} value={n}>{n} per week{n === 4 ? ' (recommended)' : ''}</option>)}
+              </select>
+              <p className="hint" style={{ marginTop: 6 }}>With the 8-exercise library, 4/week alternates Week A ↔ Week B automatically.</p>
+            </div>
+          )}
+          {plan.planMode === 'custom' && (
+            <div className="grid" style={{ gap: 10 }}>
+              {loading ? <div className="spinner" /> : library.length === 0 ? <p className="hint">Loading exercise library…</p> :
+                library.map(c => (
+                  <div key={c._id} className="custom-cat">
+                    <b>{CAT_META[c.name]?.[0] || '🏋️'} {c.name}</b>
+                    <div className="filter-chips" style={{ marginTop: 8 }}>
+                      {(c.exercises || []).map(ex => {
+                        const on = (plan.customPlan.find(p => String(p.category) === String(c._id))?.exerciseIds || []).map(String).includes(String(ex._id));
+                        return <button key={ex._id} type="button" className={`fchip ${on ? 'active' : ''}`} onClick={() => toggleCustomExercise(c._id, ex._id)}>{on ? '✓ ' : ''}{ex.name}</button>;
+                      })}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+            <button className="btn btn-primary btn-sm" onClick={savePlan} disabled={planBusy}>{planBusy ? 'Saving…' : 'Save plan'}</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setShowPlan(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       <div className="card" style={{ padding: 16 }}>
         <div className="row-between" style={{ flexWrap: 'wrap' }}>
@@ -133,13 +243,15 @@ export default function Workout() {
               <div className="workout-card-body">
                 <div className="progress" style={{ marginBottom: 8 }}><div style={{ width: `${cat.exercises.length ? done / cat.exercises.length * 100 : 0}%`, background: color }} /></div>
                 {cat.visible.map(ex => (
-                  <ExerciseRow key={ex._id} categoryId={cat._id} exercise={ex} onToggle={onToggle} onLog={onLog} busy={busyId === ex._id} />
+                  <ExerciseRow key={ex._id} categoryId={cat._id} categoryName={cat.categoryName} exercise={ex} onToggle={onToggle} onLog={onLog} busy={busyId === ex._id} weightKg={user?.weightKg} onGuide={(exercise, categoryName) => setGuide({ exercise, categoryName })} />
                 ))}
               </div>
             </section>
           );
         })}
       </div>
+
+      {guide && <ExerciseGuide exercise={guide.exercise} categoryName={guide.categoryName} weightKg={user?.weightKg} onClose={() => setGuide(null)} />}
     </div>
   );
 }

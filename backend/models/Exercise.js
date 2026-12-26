@@ -9,6 +9,10 @@ const exerciseSchema = new mongoose.Schema({
   defaultReps: { type: Number, default: 10 },
   restSeconds: { type: Number, default: 60 },
   variation: { type: String, default: '' }, // e.g. "Dumbbell", "Barbell", "Machine"
+  met: { type: Number, default: 0 }, // metabolic equivalent — used to estimate kcal burned
+  difficulty: { type: String, enum: ['', 'Beginner', 'Intermediate', 'Advanced'], default: '' },
+  guideSteps: [{ type: String }], // step-by-step how-to (animated guide on the member page)
+  animationUrl: { type: String, default: '' }, // optional GIF/video URL; empty = built-in animated demo
   order: { type: Number, default: 0 },
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });

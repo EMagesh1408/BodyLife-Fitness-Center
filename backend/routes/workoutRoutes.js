@@ -8,6 +8,8 @@ router.get('/history', c.history);
 router.post('/toggle', c.toggleExercise);
 router.post('/log', c.logExercise);
 router.post('/new-week', c.startNewWeek);
+router.get('/my-plan', c.myPlan);
+router.put('/my-plan', c.saveMyPlan);
 router.get('/admin/progress', adminOnly, c.adminProgress);
 router.post('/categories', adminOnly, c.createCategory);
 router.put('/categories/:id', adminOnly, c.updateCategory);

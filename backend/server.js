@@ -22,6 +22,7 @@ app.use('/api/attendance', require('./routes/attendanceRoutes'));
 app.use('/api/workouts', require('./routes/workoutRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/settings', require('./routes/settingsRoutes'));
+app.use('/api/push', require('./routes/pushRoutes'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
 app.use(errorHandler);
 

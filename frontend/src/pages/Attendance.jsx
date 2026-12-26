@@ -5,6 +5,7 @@ import AttendanceRow from '../components/attendance/AttendanceRow';
 import StatCard from '../components/common/StatCard';
 import WeeklyChart from '../components/dashboard/WeeklyChart';
 import { fmtTime, fmtDate, fmtDateLong, fmtDateTime, fmtDuration, fmtElapsed, relativeDay, todayKey } from '../utils/date';
+import FavoriteButton from '../components/common/FavoriteButton';
 
 export default function Attendance() {
   const { user } = useAuth();
@@ -117,7 +118,7 @@ export default function Attendance() {
             {current.map(a => (
               <div key={a._id} className="row-between">
                 <div style={{ fontWeight: 700 }}>{a.user?.name} <span className="faint small">· in since {fmtDateTime(a.checkIn)} · {fmtElapsed(a.checkIn, now)}</span></div>
-                <span className="chip green"><span className="dot" />Inside</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><FavoriteButton memberId={a.user?._id} memberName={a.user?.name} onChange={load} /><span className="chip green"><span className="dot" />Inside</span></span>
               </div>
             ))}
           </div>

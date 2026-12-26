@@ -1,6 +1,7 @@
 const Attendance = require('../models/Attendance');
 const { asyncHandler } = require('../middleware/auth');
 const { todayKey, dateKeyRange, toKey, enrichAttendance, isDateKey } = require('../utils/week');
+const { notifyFavoritesOf } = require('../utils/push');
 
 const populate = (q) => q.populate('user', 'name email role phone avatar').sort({ checkIn: -1 });
 const full = async (id) => enrichAttendance(await Attendance.findById(id).populate('user', 'name email role avatar').lean());
@@ -18,6 +19,8 @@ exports.checkIn = asyncHandler(async (req, res) => {
   const when = date === todayKey() ? new Date() : new Date(`${date}T${new Date().toTimeString().slice(0, 8)}`);
   const att = await Attendance.create({ user: req.user._id, date, checkIn: when });
   req.user.lastSeenAt = new Date(); await req.user.save();
+  // Favorite-member push — after the DB write; a failed push must never break check-in.
+  notifyFavoritesOf(req.user, 'check-in').catch(e => console.error('[push]', e.message));
   res.status(201).json({ attendance: await full(att._id) });
 });
 
@@ -30,6 +33,7 @@ exports.checkOut = asyncHandler(async (req, res) => {
   if (toKey(att.checkOut) !== att.date && !await Attendance.findOne({ user: req.user._id, date: toKey(att.checkOut), _id: { $ne: att._id } }))
     att.date = toKey(att.checkOut);
   await att.save();
+  notifyFavoritesOf(req.user, 'check-out').catch(e => console.error('[push]', e.message));
   res.json({ attendance: await full(att._id) });
 });
 

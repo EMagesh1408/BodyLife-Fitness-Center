@@ -21,6 +21,37 @@ exports.listUsers = asyncHandler(async (req, res) => {
   res.json(users.map(u => ({ ...u, password: undefined, isInside: insideIds.has(String(u._id)), weekProgress: progress[String(u._id)] || 0 })));
 });
 
+// GET /api/users/members — lite member list for any logged-in user (favorites picker)
+exports.listMembers = asyncHandler(async (req, res) => {
+  const members = await User.find({ isActive: true, _id: { $ne: req.user._id } }).select('name avatar role').sort({ name: 1 }).lean();
+  const inside = await Attendance.find({ date: todayKey(), checkOut: null }).select('user').lean();
+  const insideIds = new Set(inside.map(a => String(a.user)));
+  res.json(members.map(m => ({ ...m, isInside: insideIds.has(String(m._id)) })));
+});
+
+// GET /api/users/me/favorites — my favorite members
+exports.myFavorites = asyncHandler(async (req, res) => {
+  const favs = await User.find({ _id: { $in: req.user.favorites || [] } }).select('name avatar role').sort({ name: 1 }).lean();
+  res.json(favs);
+});
+
+// POST /api/users/me/favorites {favoriteId} — add favorite (idempotent)
+exports.addFavorite = asyncHandler(async (req, res) => {
+  const id = req.body?.favoriteId || req.body?.userId;
+  if (!id || String(id) === String(req.user._id)) return res.status(400).json({ message: 'You cannot favorite yourself.' });
+  if (!(await User.findById(id).select('_id'))) return res.status(404).json({ message: 'Member not found' });
+  if (!req.user.favorites.some(f => String(f) === String(id))) req.user.favorites.push(id);
+  await req.user.save();
+  res.status(201).json({ favorites: req.user.favorites });
+});
+
+// DELETE /api/users/me/favorites/:id — remove favorite
+exports.removeFavorite = asyncHandler(async (req, res) => {
+  req.user.favorites = req.user.favorites.filter(f => String(f) !== String(req.params.id));
+  await req.user.save();
+  res.json({ favorites: req.user.favorites });
+});
+
 // POST /api/users  (admin creates a member)
 exports.createUser = asyncHandler(async (req, res) => {
   const { name, email, password, role, phone, weightKg, heightCm, goal } = req.body;
@@ -49,6 +80,8 @@ exports.deleteUser = asyncHandler(async (req, res) => {
   if (!user) return res.status(404).json({ message: 'Member not found' });
   await Attendance.deleteMany({ user: user._id });
   await WorkoutCycle.deleteMany({ user: user._id });
+  await User.updateMany({ favorites: user._id }, { $pull: { favorites: user._id } });
+  await require('../models/PushSubscription').deleteMany({ user: user._id });
   await user.deleteOne();
   res.json({ message: 'Member removed' });
 });

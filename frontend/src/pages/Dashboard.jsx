@@ -7,6 +7,7 @@ import WeeklyChart from '../components/dashboard/WeeklyChart';
 import AttendanceRow from '../components/attendance/AttendanceRow';
 import { fmtTime, fmtDate, fmtDateLong, fmtDateTime, fmtDuration } from '../utils/date';
 import Avatar from '../components/common/Avatar';
+import FavoriteButton from '../components/common/FavoriteButton';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -80,7 +81,7 @@ export default function Dashboard() {
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <Avatar user={a.user} />
                   <div><div style={{ fontWeight: 700, fontSize: 14 }}>{a.user?.name}</div><div className="faint small">in since {fmtDateTime(a.checkIn)}</div></div>
-                </div><span className="chip green"><span className="dot" />Training</span>
+                </div><span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><FavoriteButton memberId={a.user?._id} memberName={a.user?.name} onChange={load} /><span className="chip green"><span className="dot" />Training</span></span>
               </div>
             ))}
           </div>

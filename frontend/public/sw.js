@@ -1,5 +1,5 @@
 /* Body Life Fitness Center — service worker (production only, registered in main.jsx) */
-const CACHE = 'body-life-v1';
+const CACHE = 'body-life-v2';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -11,6 +11,33 @@ self.addEventListener('activate', (e) => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+  );
+});
+
+/* ---------- Web Push: favorite member check-in/out alerts ---------- */
+self.addEventListener('push', (e) => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data ? e.data.text() : '' }; }
+  const title = data.title || 'Body Life Fitness Center';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: data.body || 'A favorite member just checked in',
+    icon: data.icon || '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag || 'body-life-push',
+    data: { url: data.url || '/attendance' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/attendance';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) { client.focus(); client.navigate(url).catch(() => {}); return; }
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });
 

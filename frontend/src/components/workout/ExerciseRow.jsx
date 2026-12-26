@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { todayKey } from '../../utils/date';
 
-/** Smart checkbox row: tick to complete, log sets/reps/weight inline. */
-export default function ExerciseRow({ categoryId, exercise, onToggle, onLog, busy }) {
+import { estimateExerciseKcal } from '../../utils/fitness';
+
+/** Smart checkbox row: tick to complete, log sets/reps/weight inline, open animated guide. */
+export default function ExerciseRow({ categoryId, categoryName = '', exercise, onToggle, onLog, onGuide, busy, weightKg }) {
   const latest = exercise.logs?.[exercise.logs.length - 1];
   const [form, setForm] = useState({
     sets: latest?.sets || '', reps: latest?.reps || '', weightKg: latest?.weightKg || '',
@@ -27,9 +29,12 @@ export default function ExerciseRow({ categoryId, exercise, onToggle, onLog, bus
             <span className="ex-name">{exercise.name}</span>
             {exercise.targetMuscle && <span className="muted small"> · {exercise.targetMuscle}</span>}
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => setEditing(v => !v)}>
-            {exercise.logs?.length ? `${latest.sets || 0}×${latest.reps || 0}${latest.weightKg ? ` · ${latest.weightKg}kg` : ''} ✎` : 'Log sets'}
-          </button>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => onGuide?.(exercise, categoryName)} title="Animated how-to guide">🎬 How to</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setEditing(v => !v)}>
+              {exercise.logs?.length ? `${latest.sets || 0}×${latest.reps || 0}${latest.weightKg ? ` · ${latest.weightKg}kg` : ''} ✎` : 'Log sets'}
+            </button>
+          </div>
         </div>
         {editing && (
           <div className="log-grid">
@@ -42,6 +47,11 @@ export default function ExerciseRow({ categoryId, exercise, onToggle, onLog, bus
             </div>
           </div>
         )}
+        <div className="faint small" style={{ marginTop: 3 }}>
+          {exercise.defaultSets}×{exercise.defaultReps} · rest {exercise.restSeconds || 60}s ·
+          🔥 ~{exercise.kcalEstimate || estimateExerciseKcal({ weightKg, sets: latest?.sets || exercise.defaultSets, reps: latest?.reps || exercise.defaultReps, met: exercise.met, name: exercise.name, categoryName })} kcal
+          {exercise.completedAt && <> · ✓ {new Date(exercise.completedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}</>}
+        </div>
         {!editing && exercise.logs?.length > 1 && (
           <div className="faint small" style={{ marginTop: 4 }}>
             {exercise.logs.slice(0, -1).map(l => `${l.date.slice(5)}: ${l.sets}×${l.reps}${l.weightKg ? ` @${l.weightKg}kg` : ''}`).join(' · ')}

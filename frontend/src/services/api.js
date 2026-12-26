@@ -47,6 +47,8 @@ export const workoutApi = {
   log: (data) => api.post('/workouts/log', data),
   newWeek: () => api.post('/workouts/new-week'),
   adminProgress: () => api.get('/workouts/admin/progress'),
+  myPlan: () => api.get('/workouts/my-plan'),
+  saveMyPlan: (d) => api.put('/workouts/my-plan', d),
   createCategory: (d) => api.post('/workouts/categories', d),
   updateCategory: (id, d) => api.put(`/workouts/categories/${id}`, d),
   deleteCategory: (id) => api.delete(`/workouts/categories/${id}`),
@@ -59,6 +61,18 @@ export const userApi = {
   create: (d) => api.post('/users', d),
   update: (id, d) => api.put(`/users/${id}`, d),
   remove: (id) => api.delete(`/users/${id}`),
+};
+export const favoritesApi = {
+  members: () => api.get('/users/members'),
+  list: () => api.get('/users/me/favorites'),
+  add: (favoriteId) => api.post('/users/me/favorites', { favoriteId }),
+  remove: (id) => api.delete(`/users/me/favorites/${id}`),
+};
+export const pushApi = {
+  publicKey: () => api.get('/push/vapid-public-key'),
+  subscribe: (subscription, userAgent) => api.post('/push/subscribe', { subscription, userAgent }),
+  unsubscribe: (endpoint) => api.post('/push/unsubscribe', { endpoint }),
+  preferences: (notifyFavorites) => api.put('/push/preferences', { notifyFavorites }),
 };
 export const dashboardApi = { get: () => api.get('/dashboard') };
 export const settingsApi = {
