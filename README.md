@@ -37,6 +37,7 @@ Open http://localhost:5173 and log in as the admin. **There are no demo accounts
 - **Custom weekly plans** — fixed rotation (pick how many exercises per category per week) or a fully custom plan (choose exact exercises per category) in Workout → "Customize your 1-week plan" (`/api/workouts/my-plan`).
 - **Favorites & push notifications** — star members; get a web-push alert when a favorite checks in/out (VAPID + service worker; toggle in Profile → Account). Dashboard shows favorites' live status.
 - **PWA** — installable manifest + service worker (`frontend/public/manifest.webmanifest`, `sw.js`); production-only offline shell caching.
+- **iPhone / iOS** — works in Safari and as an installed Home Screen app ("Add to Home Screen"): safe-area (notch/home-indicator) padding, dynamic viewport height (`dvh`), 16px inputs (no focus-zoom), per-device launch splash screens. Push alerts on iPhone require iOS 16.4+ **and** opening the installed app — Safari tabs cannot receive web push; Profile shows this guidance automatically.
 - **Admin panel** — member management, all attendance records, per-member workout reports, workout category/exercise library management, gym settings (name, hours, capacity).
 - **UI/UX** — Apple/Samsung-inspired premium design: dark & light themes, Sora/Inter typography, glass topbar, lime accent, animated progress, fully responsive (mobile sidebar).
 

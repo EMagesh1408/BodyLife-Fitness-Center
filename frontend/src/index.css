@@ -417,3 +417,33 @@ input,select,textarea{max-width:100%}
   .date-input{width:100%}
   .date-filter-row .input{flex:1 1 auto}
 }
+
+/* ---------- iPhone / iOS Safari (runs last so it wins on equal specificity) ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* stop iOS inflating text on rotate */
+*{ -webkit-tap-highlight-color:transparent }
+button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation} /* no double-tap-zoom delay on taps */
+/* Safari URL bar resizes 100vh while scrolling → use dynamic viewport height where supported */
+.app-shell{min-height:100vh;min-height:100dvh}
+.sidebar{height:100vh;height:100dvh}
+.auth-wrap{min-height:100vh;min-height:100dvh}
+.modal{max-height:90vh;max-height:90dvh}
+.guide-modal{max-height:94vh;max-height:94dvh}
+/* older iOS Safari needs the prefixed property for glass blur */
+.topbar,.modal-back,.session-overlay,.mobile-nav,.guide-close,.guide-rep,.guide-target,.guide-nav{-webkit-backdrop-filter:blur(14px)}
+.modal-back{-webkit-backdrop-filter:blur(4px)}
+.session-overlay{-webkit-backdrop-filter:blur(10px)}
+.mobile-nav{-webkit-backdrop-filter:blur(16px)}
+.guide-close,.guide-rep,.guide-target,.guide-nav{-webkit-backdrop-filter:blur(6px)}
+/* notch / Dynamic Island / home indicator: keep bars & screens clear of the safe area (viewport-fit=cover) */
+.topbar{padding-top:calc(14px + env(safe-area-inset-top))}
+.sidebar{padding-top:calc(22px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+.content{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.auth-panel{padding-top:calc(32px + env(safe-area-inset-top));padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.modal-back{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+@media(pointer:coarse){
+  /* iOS Safari auto-zooms on focus below 16px — include the log-grid rule so it actually overrides */
+  .input,select.input,textarea.input,.log-grid .input{font-size:16px}
+}
+@media(hover:none){
+  .btn:hover,.card:hover,.stat-card:hover{transform:none} /* no sticky hover state after a tap */
+}

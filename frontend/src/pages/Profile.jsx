@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authApi, attendanceApi, workoutApi, favoritesApi, pushApi, errMsg } from '../services/api';
-import { subscribeToPush, unsubscribeFromPush, currentSubscription, pushSupported } from '../services/push';
+import { subscribeToPush, unsubscribeFromPush, currentSubscription, pushSupported, pushBlockedReason } from '../services/push';
 import { bmiInfo, caloriePlan, cycleKcal, ACTIVITY } from '../utils/fitness';
 import StatCard from '../components/common/StatCard';
 import { fmtDate } from '../utils/date';
@@ -243,7 +243,7 @@ export default function Profile() {
               onChange={e => toggleNotify(e.target.checked)} />
           </label>
         </div>
-        {!pushState.supported && <p className="hint" style={{ marginTop: 8 }}>⚠️ This browser doesn't support push (needs HTTPS + Chrome/Edge/Safari PWA install).</p>}
+        {!pushState.supported && <p className="hint" style={{ marginTop: 8 }}>⚠️ {pushBlockedReason()}</p>}
         {pushState.supported && !pushState.subscribed && user?.notifyFavorites !== false && (
           <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 12 }} onClick={() => toggleNotify(true)} disabled={busy}>🔔 Enable Notifications</button>
         )}

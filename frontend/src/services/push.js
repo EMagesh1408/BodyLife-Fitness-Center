@@ -10,6 +10,27 @@ function urlBase64ToUint8Array(base64String) {
 export const pushSupported = () =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
+/** iPhone/iPad detection — iOS Safari only exposes web push inside an installed Home Screen app (iOS 16.4+). */
+export const isIOS = () =>
+  typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)); // iPadOS reports as Mac
+
+/** True when running as an installed PWA (Home Screen / Android install), not a browser tab. */
+export const isStandalone = () =>
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true);
+
+/** Human-readable reason push cannot work here (iOS-specific guidance first), or '' when usable. */
+export function pushBlockedReason() {
+  if (isIOS() && !isStandalone())
+    return 'On iPhone/iPad, alerts need the installed app: tap Share → "Add to Home Screen" (iOS 16.4+), open Body Life from the Home Screen, then turn alerts on in Profile.';
+  if (isIOS() && !pushSupported())
+    return 'This iOS version has no web push (needs iOS 16.4+). Update iOS, then open Body Life from the Home Screen app.';
+  if (!pushSupported())
+    return 'This browser doesn\'t support push (needs HTTPS, and on iPhone the installed Home Screen app on iOS 16.4+).';
+  return '';
+}
+
 export async function currentSubscription() {
   if (!pushSupported()) return null;
   const reg = await navigator.serviceWorker.ready;
@@ -18,7 +39,7 @@ export async function currentSubscription() {
 
 /** Ask permission, subscribe via the service worker, and save it on the server. */
 export async function subscribeToPush() {
-  if (!pushSupported()) throw new Error('Push notifications are not supported on this browser/device.');
+  if (!pushSupported()) throw new Error(pushBlockedReason() || 'Push notifications are not supported on this browser/device.');
   const { data } = await pushApi.publicKey();
   if (!data.configured || !data.publicKey) throw new Error('Push is not configured on the server yet (missing VAPID keys).');
   const permission = await Notification.requestPermission();

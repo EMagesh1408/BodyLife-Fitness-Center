@@ -1,5 +1,5 @@
 /* Body Life Fitness Center — service worker (production only, registered in main.jsx) */
-const CACHE = 'body-life-v2';
+const CACHE = 'body-life-v3';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
