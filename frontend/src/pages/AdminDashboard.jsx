@@ -5,8 +5,6 @@ import Modal from '../components/common/Modal';
 import StatCard from '../components/common/StatCard';
 import AttendanceRow from '../components/attendance/AttendanceRow';
 import Avatar from '../components/common/Avatar';
-import Icon from '../components/common/Icon';
-import EmptyState from '../components/common/EmptyState';
 
 const blankMember = { name: '', email: '', password: '', phone: '', role: 'member', weightKg: '', heightCm: '', goal: '', isActive: true };
 const blankCat = { name: '', description: '', icon: '🏋️', color: '#7c6cff', order: 9 };
@@ -30,8 +28,6 @@ export default function AdminDashboard() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(true);
-  const [memberQuery, setMemberQuery] = useState('');
-  const [memberFilter, setMemberFilter] = useState('all'); // all | active | inside | inactive
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,11 +93,9 @@ export default function AdminDashboard() {
         <StatCard label="Check-ins (7d)" value={attendance.length} foot="This week's sessions" icon="📅" tint="#38bdf8" />
       </div>
 
-      <div className="admin-tabs-wrap">
-        <div className="segmented" role="tablist" aria-label="Admin sections">
-          {[['members', 'users', 'Members'], ['library', 'dumbbell', 'Workout Library'], ['attendance', 'clock', 'Attendance'], ['settings', 'gear', 'Gym Settings']].map(([v, icon, l]) =>
-            <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'active' : ''} onClick={() => setTab(v)}><Icon name={icon} size={15} />{l}</button>)}
-        </div>
+      <div className="filter-chips">
+        {[['members', '👥 Members'], ['library', '🏋️ Workout Library'], ['attendance', '⏱ Attendance'], ['settings', '⚙️ Gym Settings']].map(([v, l]) =>
+          <button key={v} className={`fchip ${tab === v ? 'active' : ''}`} onClick={() => setTab(v)}>{l}</button>)}
       </div>
 
       {tab === 'members' && (
@@ -110,27 +104,10 @@ export default function AdminDashboard() {
             <div><h3>Gym members</h3><p className="hint">Add, edit, deactivate or remove members · weekly progress is live</p></div>
             <button className="btn btn-primary btn-sm" onClick={() => { setMemberForm(blankMember); setMemberModal('new'); }}>＋ Add member</button>
           </div>
-          <div className="date-filter-row" style={{ marginTop: 2, marginBottom: 12 }}>
-            <div className="search-wrap" style={{ flex: '1 1 220px', maxWidth: 320 }}>
-              <Icon name="search" size={16} />
-              <input className="input" placeholder="Search members…" value={memberQuery} onChange={e => setMemberQuery(e.target.value)} aria-label="Search members" />
-            </div>
-            <div className="filter-chips">
-              {[['all', 'All'], ['active', 'Active'], ['inside', 'Inside now'], ['inactive', 'Deactivated']].map(([v, l]) =>
-                <button key={v} className={`fchip ${memberFilter === v ? 'active' : ''}`} onClick={() => setMemberFilter(v)}>{l}</button>)}
-            </div>
-          </div>
-          {members.filter(m =>
-            (!memberQuery || m.name.toLowerCase().includes(memberQuery.toLowerCase()) || (m.email || '').toLowerCase().includes(memberQuery.toLowerCase())) &&
-            (memberFilter === 'all' || (memberFilter === 'active' && m.isActive) || (memberFilter === 'inside' && m.isInside) || (memberFilter === 'inactive' && !m.isActive))
-          ).length === 0 && <EmptyState icon="users" title="No members match" hint="Try a different search or filter — or add a new member." />}
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Week progress</th><th>Actions</th></tr></thead>
             <tbody>
-              {members.filter(m =>
-                (!memberQuery || m.name.toLowerCase().includes(memberQuery.toLowerCase()) || (m.email || '').toLowerCase().includes(memberQuery.toLowerCase())) &&
-                (memberFilter === 'all' || (memberFilter === 'active' && m.isActive) || (memberFilter === 'inside' && m.isInside) || (memberFilter === 'inactive' && !m.isActive))
-              ).map(m => { const p = progOf(m._id); return (
+              {members.map(m => { const p = progOf(m._id); return (
                 <tr key={m._id}>
                   <td><div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Avatar user={m} /><div><div style={{ fontWeight: 700 }}>{m.name} {m.isInside && <span className="chip green" style={{ marginLeft: 6 }}>Inside</span>}</div><div className="faint small">{m.email}</div></div></div></td>
                   <td style={{ textTransform: 'capitalize' }}>{m.role}</td>

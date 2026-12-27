@@ -7,8 +7,6 @@ import { bmiInfo, caloriePlan, cycleKcal, ACTIVITY } from '../utils/fitness';
 import StatCard from '../components/common/StatCard';
 import { fmtDate } from '../utils/date';
 import Avatar from '../components/common/Avatar';
-import Icon from '../components/common/Icon';
-import heroImg from '../assets/workouts/abs.jpg';
 
 export default function Profile() {
   const { user, refreshUser, logout } = useAuth();
@@ -132,18 +130,11 @@ export default function Profile() {
       {msg && <div className="alert ok">{msg}</div>}
       {err && <div className="alert err">{err}</div>}
 
-      <nav className="cat-nav" aria-label="Profile sections">
-        {[['#pf-overview', 'Overview'], ['#pf-bmi', 'BMI & calories'], ['#pf-favorites', 'Favorite members'], ['#pf-details', 'Personal details'], ['#pf-security', 'Security']].map(([href, label]) => (
-          <a key={href} href={href}>{label}</a>
-        ))}
-      </nav>
-
-      <div className="card profile-hero rise" id="pf-overview">
-        <div className="profile-banner"><img src={heroImg} alt="" aria-hidden="true" /></div>
-        <div className="profile-head">
-          <Avatar user={user} className="avatar" style={{ width: 92, height: 92, borderRadius: 24, fontSize: 28 }} />
+      <div className="card rise">
+        <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Avatar user={user} className="avatar" style={{ width: 76, height: 76, borderRadius: 20, fontSize: 24 }} />
           <div style={{ flex: 1, minWidth: 220 }}>
-            <h2 style={{ fontSize: 26 }}>{user?.name}</h2>
+            <h2 style={{ fontSize: 25 }}>{user?.name}</h2>
             <p className="muted" style={{ margin: '5px 0 10px' }}>{user?.email} · Member since {fmtDate(user?.createdAt)}</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <span className="chip" style={{ textTransform: 'capitalize' }}>{user?.role}</span>
@@ -155,7 +146,7 @@ export default function Profile() {
             </div>
             <div className="photo-actions">
               <input ref={photoRef} type="file" accept="image/*" hidden onChange={onPhoto} />
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => photoRef.current?.click()} disabled={busy}><Icon name="camera" size={15} /> {user?.avatar ? 'Change photo' : 'Add photo'}</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => photoRef.current?.click()} disabled={busy}>📷 {user?.avatar ? 'Change photo' : 'Add photo'}</button>
               {user?.avatar && <button type="button" className="btn btn-outline btn-sm" onClick={() => saveAvatar('')} disabled={busy}>Remove photo</button>}
             </div>
           </div>
@@ -169,7 +160,7 @@ export default function Profile() {
         <StatCard label="BMI" value={bmi || '—'} foot={bmi ? (+bmi < 18.5 ? 'Underweight' : +bmi < 25 ? 'Healthy' : +bmi < 30 ? 'Overweight' : 'Obese') : 'Add height & weight'} icon="⚖️" tint="#ff6b81" />
       </div>
 
-      <section className="card rise" id="pf-bmi">
+      <section className="card rise">
         <div className="row-between" style={{ alignItems: 'flex-start' }}>
           <div>
             <h3>⚖️ BMI Calculator</h3>
@@ -240,7 +231,7 @@ export default function Profile() {
       </section>
 
       {/* ---------- Favorite members + push notifications ---------- */}
-      <section className="card rise" id="pf-favorites">
+      <section className="card rise">
         <div className="row-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div>
             <h3>⭐ Favorite members</h3>
@@ -274,7 +265,7 @@ export default function Profile() {
       </section>
 
       <div className="grid two-col" style={{ alignItems: 'start' }}>
-        <form className="card" onSubmit={saveProfile} id="pf-details">
+        <form className="card" onSubmit={saveProfile}>
           <h3>Personal details</h3><p className="hint" style={{ marginBottom: 16 }}>Shown to the gym admin for your member record.</p>
           <div className="field"><label className="flabel">Full name</label><input className="input" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
           <div className="field"><label className="flabel">Email</label><input className="input" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
@@ -297,7 +288,7 @@ export default function Profile() {
           <button className="btn btn-primary" disabled={busy}>Save profile</button>
         </form>
 
-        <form className="card" onSubmit={savePassword} id="pf-security">
+        <form className="card" onSubmit={savePassword}>
           <h3>Change password</h3><p className="hint" style={{ marginBottom: 16 }}>Secured with bcrypt on the server.</p>
           <div className="field"><label className="flabel">Current password</label><input className="input" type="password" required value={pw.currentPassword} onChange={e => setPw({ ...pw, currentPassword: e.target.value })} /></div>
           <div className="field"><label className="flabel">New password</label><input className="input" type="password" required value={pw.newPassword} onChange={e => setPw({ ...pw, newPassword: e.target.value })} /></div>

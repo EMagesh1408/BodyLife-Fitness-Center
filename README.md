@@ -31,7 +31,7 @@ Open http://localhost:5173 and log in as the admin. **There are no demo accounts
 - **Smart workout tracking** — Chest, Back, Shoulders, Biceps, Triceps, Legs, Abs, Cardio × 6–8 exercises with variations. Per-member **weekly cycles** (Mon–Sun) snapshot the library; tick exercises off, log sets/reps/weight per exercise, remaining exercises stay pending for the next session. New weeks are new documents — history is preserved forever.
 - **Live dashboard** — total members, currently inside, today's check-ins, recent check-outs, today's workout activity, weekly attendance chart, personal + gym-wide workout progress.
 - **Admin panel** — member management, all attendance records, per-member workout reports, workout category/exercise library management, gym settings (name, hours, capacity).
-- **UI/UX (v2)** — premium dark athletic glass design: photo-backed heroes (dashboard/workout/attendance/profile), animated progress rings, SVG icon system, live clock in the topbar, floating pill mobile nav, quick-action cards, sticky workout toolbar with muscle-group jump-nav, password show/hide + strength meter, member search & CSV export in attendance, member search/filters + segmented tabs in Admin, friendly empty states, per-page tab titles & scroll reset — all fully responsive with dark & light themes.
+- **UI/UX** — Apple/Samsung-inspired premium design: dark & light themes, Sora/Inter typography, glass topbar, lime accent, animated progress, fully responsive (mobile sidebar).
 
 ## API overview
 | Method | Route | Access |

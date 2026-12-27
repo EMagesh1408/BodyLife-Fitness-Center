@@ -6,9 +6,6 @@ import StatCard from '../components/common/StatCard';
 import WeeklyChart from '../components/dashboard/WeeklyChart';
 import { fmtTime, fmtDate, fmtDateLong, fmtDateTime, fmtDuration, fmtElapsed, relativeDay, todayKey } from '../utils/date';
 import FavoriteButton from '../components/common/FavoriteButton';
-import EmptyState from '../components/common/EmptyState';
-import Icon from '../components/common/Icon';
-import heroImg from '../assets/workouts/cardio.jpg';
 
 export default function Attendance() {
   const { user } = useAuth();
@@ -25,7 +22,6 @@ export default function Attendance() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(new Date());
-  const [query, setQuery] = useState('');
 
   // Live clock (1s tick) — drives the hero date/time and the in-gym elapsed timer.
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
@@ -64,18 +60,6 @@ export default function Attendance() {
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   };
 
-  const visibleRows = query
-    ? rows.filter(r => (r.user?.name || user?.name || '').toLowerCase().includes(query.toLowerCase()))
-    : rows;
-  const exportCsv = () => {
-    const head = 'Member,Date,Check-in,Check-out,Duration (min)\n';
-    const body = visibleRows.map(r => [
-      `"${(r.user?.name || user?.name || 'You').replace(/"/g, '""')}"`, r.date || '', r.checkIn || '', r.checkOut || '', r.durationMinutes ?? '',
-    ].join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([head + body], { type: 'text/csv' }));
-    const a = document.createElement('a'); a.href = url; a.download = `attendance-${dateFilter || range}.csv`; a.click(); URL.revokeObjectURL(url);
-  };
-
   const myToday = status?.attendance;
   const todayLabel = fmtDateLong(now);
   const doneToday = !status?.inside && myToday?.checkOut;
@@ -86,14 +70,12 @@ export default function Attendance() {
       {error && <div className="alert err" role="alert">{error}</div>}
 
       <div className="hero-card rise">
-        <img className="hero-bg" src={heroImg} alt="" aria-hidden="true" />
-        <div className="hero-shade" aria-hidden="true" />
-        <div className="row-between">
+        <div style={{ position: 'relative', zIndex: 1 }} className="row-between">
           <div>
             <div className="small" style={{ color: 'var(--accent)', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>
               📅 {todayLabel} · {fmtTime(now)}
             </div>
-            <h2 className="hero-title">{status?.inside ? "You're in the gym 💪" : doneToday ? 'Session complete — see you tomorrow' : 'Not checked in yet'}</h2>
+            <h2 style={{ fontSize: 26, margin: '8px 0 6px' }}>{status?.inside ? "You're in the gym 💪" : "Not checked in yet"}</h2>
             <p style={{ color: '#aab3c5', margin: 0 }}>
               {myToday
                 ? <>Checked in <b style={{ color: '#fff' }}>{fmtDateTime(myToday.checkIn)}</b>{myToday.checkOut
@@ -103,7 +85,7 @@ export default function Attendance() {
             </p>
           </div>
           <div className="hero-actions">
-            <span className="live-pill" title="Current date & time"><span className="dot" />{fmtDate(now)} · <span className="live-clock">{fmtTime(now)}</span></span>
+            <span className="live-pill" title="Current date & time"><span className="dot" />{fmtDate(now)} · {fmtTime(now)}</span>
             <button className="btn btn-primary btn-lg" onClick={toggle} disabled={busy || doneToday}
               title={doneToday ? `Today's session (${fmtDate(now)}) is already complete` : `Check ${status?.inside ? 'out' : 'in'} on ${todayLabel}`}>
               {busy ? '…' : status?.inside ? `⏱ Check out · ${fmtDate(now)}` : doneToday ? '✓ Done for today' : `▶ Check in · ${fmtDate(now)}`}
@@ -132,7 +114,7 @@ export default function Attendance() {
         <div className="card">
           <h3>Currently inside the gym</h3><p className="hint">On {todayLabel}</p>
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {current.length === 0 && <EmptyState icon="moon" title="The gym is empty" hint="No one is inside right now." />}
+            {current.length === 0 && <div className="empty" style={{ padding: 16 }}>🌙 The gym is empty right now.</div>}
             {current.map(a => (
               <div key={a._id} className="row-between">
                 <div style={{ fontWeight: 700 }}>{a.user?.name} <span className="faint small">· in since {fmtDateTime(a.checkIn)} · {fmtElapsed(a.checkIn, now)}</span></div>
@@ -140,7 +122,7 @@ export default function Attendance() {
               </div>
             ))}
           </div>
-          <button className="btn btn-outline btn-sm" style={{ marginTop: 16 }} onClick={load}><Icon name="refresh" size={14} /> Refresh live floor</button>
+          <button className="btn btn-outline btn-sm" style={{ marginTop: 16 }} onClick={load}>↻ Refresh live floor</button>
         </div>
       </div>
 
@@ -153,14 +135,6 @@ export default function Attendance() {
           </div>
         </div>
         <div className="date-filter-row">
-          <div className="search-wrap" style={{ flex: '1 1 220px', maxWidth: 320 }}>
-            <Icon name="search" size={16} />
-            <input className="input" placeholder="Search member name…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search attendance by member name" />
-          </div>
-          <button className="btn btn-outline btn-sm" onClick={exportCsv} disabled={!visibleRows.length}><Icon name="download" size={15} /> Export CSV</button>
-          {query && <span className="chip">{visibleRows.length} result{visibleRows.length === 1 ? '' : 's'}</span>}
-        </div>
-        <div className="date-filter-row">
           <label htmlFor="att-date">📅 Specific date</label>
           <input id="att-date" type="date" className="input date-input" value={dateFilter} max={todayKey()}
             onChange={(e) => setDateFilter(e.target.value)} />
@@ -169,12 +143,12 @@ export default function Attendance() {
             <button className="btn btn-ghost btn-sm" onClick={() => setDateFilter('')}>Clear date ✕</button>
           </>}
         </div>
-        {loading ? <div className="spinner" /> : visibleRows.length === 0 ? (
-          <EmptyState icon="calendar" title="No attendance records" hint={`${query ? `Nothing matches “${query}”.` : dateFilter ? `Nothing on ${fmtDateLong(`${dateFilter}T00:00:00`)}.` : 'No sessions for this period yet.'}`} />
+        {loading ? <div className="spinner" /> : rows.length === 0 ? (
+          <div className="empty"><div className="big">🗓️</div>No attendance records{dateFilter ? ` on ${fmtDateLong(`${dateFilter}T00:00:00`)}` : ' for this period'}.</div>
         ) : (
           <div className="table-wrap" style={{ marginTop: 10 }}>
             <table className="table"><thead><tr><th>{isAdmin ? 'Member' : 'Member'}</th><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th></tr></thead>
-              <tbody>{visibleRows.map(r => isAdmin ? <AttendanceRow key={r._id} row={r} /> : (
+              <tbody>{rows.map(r => isAdmin ? <AttendanceRow key={r._id} row={r} /> : (
                 <tr key={r._id}>
                   <td style={{ fontWeight: 700 }}>{user?.name || 'You'}</td>
                   <td><div className="dt-cell"><span className="dt-time" style={{ fontWeight: 700 }}>{relativeDay(r.date)}</span><span className="dt-date">{fmtDate(`${r.date}T00:00:00`)} {new Date(`${r.date}T00:00:00`).getFullYear()}</span></div></td>
