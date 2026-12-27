@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateExerciseKcal } from '../../utils/fitness';
 import { categoryImage } from './categoryImages';
+import Icon from '../common/Icon';
 
 const EQUIP = { Dumbbell: '🏋️', Barbell: '🏋️', Cable: '🔗', Machine: '⚙️', Bodyweight: '🤸', 'EZ-Bar': '🏋️', Treadmill: '🏃', Bike: '🚴', Rower: '🚣', Rope: '🪢', Ropes: '🎗️' };
 
@@ -83,7 +84,7 @@ export default function ExerciseGuide({ exercise, categoryName = '', siblings = 
                 {exercise.defaultSets} sets × {exercise.defaultReps} reps · rest {exercise.restSeconds || 60}s · 🔥 ~{kcal} kcal
               </p>
             </div>
-            <button type="button" className="guide-play" onClick={() => setPlaying(p => !p)} aria-label={playing ? 'Pause photo zoom' : 'Play photo zoom'}>{playing ? '⏸' : '▶'}</button>
+            <button type="button" className="guide-play" onClick={() => setPlaying(p => !p)} aria-label={playing ? 'Pause photo zoom' : 'Play photo zoom'}><Icon name={playing ? 'stop' : 'play'} size={18} /></button>
           </div>
           <div className="guide-tempo" aria-hidden="true"><div className="guide-tempo-fill" /></div>
         </div>

@@ -7,6 +7,10 @@ import { useAuth } from '../context/AuthContext';
 import { cycleKcal } from '../utils/fitness';
 import { todayKey } from '../utils/date';
 import { categoryImage as CAT_IMAGES_FN } from '../components/workout/categoryImages';
+import ProgressRing from '../components/common/ProgressRing';
+import EmptyState from '../components/common/EmptyState';
+import Icon from '../components/common/Icon';
+import shouldersImg from '../assets/workouts/shoulders.jpg';
 
 const CAT_META = {
   Chest: ['🫁', '#f0655a'], Back: ['🦍', '#4f9cf9'], Shoulders: ['🏔️', '#ffb020'], Biceps: ['💪', '#a55eea'],
@@ -112,22 +116,32 @@ export default function Workout() {
       {toast && <div className="alert ok">{toast}</div>}
       {error && <div className="alert err">{error}</div>}
 
+      {cycle.percent === 100 && (
+        <div className="celebration" role="status">
+          <span className="quick-ic" style={{ background: 'var(--warn)', color: '#1c1403' }}><Icon name="trophy" size={22} /></span>
+          <div><b>Week complete — champion!</b><div className="small" style={{ opacity: .85 }}>Every exercise done. History is saved forever — start next week whenever you're ready.</div></div>
+        </div>
+      )}
       <div className="hero-card rise">
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <img className="hero-bg" src={shouldersImg} alt="" aria-hidden="true" />
+        <div className="hero-shade" aria-hidden="true" />
+        <div>
           <div className="row-between">
             <div>
-              <div className="small" style={{ color: 'var(--accent)', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>Week of {cycle.weekLabel}</div>
-              <h2 style={{ fontSize: 26, margin: '8px 0 6px' }}>{cycle.percent === 100 ? 'Week complete — champion! 🏆' : `${cycle.done} of ${cycle.total} exercises done`}</h2>
-              <p style={{ color: '#aab3c5', margin: 0, maxWidth: 560 }}>
-                {cycle.planMode === 'custom' ? '🛠 Custom plan' : `🔁 Fixed rotation${cycle.rotationLabel ? ` · ${cycle.rotationLabel}` : ''}`} · {cycle.total} exercises this week ·
-                🔥 ~{cycleKcal(cycle, user?.weightKg)} kcal burned so far. Tick what you finish today — completed exercises are always preserved.
+              <div className="eyebrow">Week of {cycle.weekLabel}</div>
+              <h2 className="hero-title">{cycle.percent === 100 ? 'Week complete — champion! 🏆' : `${cycle.done} of ${cycle.total} exercises done`}</h2>
+              <p style={{ color: '#b6beca', margin: 0, maxWidth: 560, lineHeight: 1.6 }}>
+                {cycle.planMode === 'custom' ? '🛠 Custom plan' : `🔁 Fixed rotation${cycle.rotationLabel ? ` · ${cycle.rotationLabel}` : ''}`} · {cycle.total} exercises this week.
+                Tick what you finish today — completed exercises are always preserved.
               </p>
-              {cycle.nextWeekNames?.length > 0 && <p style={{ color: '#c8f31d', margin: '8px 0 0', fontSize: 13 }}>Next week brings the other set: {cycle.nextWeekNames.slice(0, 6).join(', ')}{cycle.nextWeekNames.length > 6 ? ` +${cycle.nextWeekNames.length - 6} more` : ''} — no repeats of this week's work.</p>}
+              <div className="stat-inline" style={{ marginTop: 14 }}>
+                <div className="si"><b>{cycle.done}/{cycle.total}</b><span>Done</span></div>
+                <div className="si"><b>{cycle.total - cycle.done}</b><span>Remaining</span></div>
+                <div className="si"><b>~{cycleKcal(cycle, user?.weightKg)} kcal</b><span>Burned this week</span></div>
+              </div>
+              {cycle.nextWeekNames?.length > 0 && <p style={{ color: '#c8f31d', margin: '10px 0 0', fontSize: 13 }}>Next week brings the other set: {cycle.nextWeekNames.slice(0, 6).join(', ')}{cycle.nextWeekNames.length > 6 ? ` +${cycle.nextWeekNames.length - 6} more` : ''} — no repeats of this week's work.</p>}
             </div>
-            <div style={{ textAlign: 'center', minWidth: 110 }}>
-              <div style={{ fontFamily: 'var(--display)', fontSize: 44, fontWeight: 800, color: 'var(--accent)' }}>{cycle.percent}%</div>
-              <div className="small" style={{ color: '#aab3c5' }}>this week</div>
-            </div>
+            <ProgressRing percent={cycle.percent} size={132} label="This week" />
           </div>
           <div className="progress" style={{ marginTop: 18, background: 'rgba(255,255,255,.12)' }}><div style={{ width: `${cycle.percent}%` }} /></div>
           <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
@@ -201,17 +215,29 @@ export default function Workout() {
         </div>
       )}
 
-      <div className="card" style={{ padding: 16 }}>
+      <div className="sticky-toolbar">
         <div className="row-between" style={{ flexWrap: 'wrap' }}>
           <div className="filter-chips">
             {[['all', `All (${cycle.total})`], ['remaining', `⏳ Remaining (${cycle.total - cycle.done})`], ['done', `✓ Completed (${cycle.done})`]].map(([v, l]) =>
               <button key={v} className={`fchip ${filter === v ? 'active' : ''}`} onClick={() => setFilter(v)}>{l}</button>)}
           </div>
-          <input className="input workout-search" placeholder="🔎 Search exercises…" value={query} onChange={e => setQuery(e.target.value)} />
+          <div className="search-wrap workout-search">
+            <Icon name="search" size={16} />
+            <input className="input" placeholder="Search exercises…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search exercises" />
+          </div>
         </div>
+        <nav className="cat-nav" style={{ marginTop: 12 }} aria-label="Jump to muscle group">
+          {cycle.categories.map(c => {
+            const [icon] = CAT_META[c.categoryName] || ['🏋️'];
+            const done = c.exercises.filter(e => e.completed).length;
+            return (
+              <a key={c._id} href={`#cat-${c._id}`}>{icon} {c.categoryName} <span className="faint">{done}/{c.exercises.length}</span></a>
+            );
+          })}
+        </nav>
       </div>
 
-      {categories.length === 0 && <div className="card empty"><div className="big">🎉</div>{filter === 'remaining' ? 'Nothing left — every exercise is completed this week!' : 'No exercises match this filter.'}</div>}
+      {categories.length === 0 && <div className="card"><EmptyState icon={filter === 'remaining' ? 'trophy' : 'search'} title={filter === 'remaining' ? 'Nothing left — every exercise is completed!' : 'No exercises match'} hint={filter === 'remaining' ? 'Week fully ticked off. Start next week when you are ready, or review your history.' : 'Try a different search or filter.'} action={filter === 'remaining' ? <Link to="/workout-history" className="btn btn-primary btn-sm">View history</Link> : null} /></div>}
 
       <div className="grid two-col" style={{ alignItems: 'start' }}>
         {categories.map((cat, ci) => {

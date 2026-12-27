@@ -27,7 +27,7 @@ export default function ExerciseRow({ categoryId, categoryName = '', exercise, o
       <button type="button" className="ex-thumb" onClick={() => onGuide?.(exercise, categoryName)}
         title={`View ${exercise.name} photo guide`} aria-label={`Photo guide for ${exercise.name}`}>
         <img src={categoryImage(categoryName)} alt="" loading="lazy" />
-        <span className="ex-thumb-play" aria-hidden="true">🖼</span>
+        <span className="ex-thumb-play" aria-hidden="true">▶ guide</span>
       </button>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="row-between" style={{ gap: 8 }}>
@@ -53,10 +53,10 @@ export default function ExerciseRow({ categoryId, categoryName = '', exercise, o
             </div>
           </div>
         )}
-        <div className="faint small" style={{ marginTop: 3 }}>
-          {exercise.defaultSets}×{exercise.defaultReps} · rest {exercise.restSeconds || 60}s ·
-          🔥 ~{exercise.kcalEstimate || estimateExerciseKcal({ weightKg, sets: latest?.sets || exercise.defaultSets, reps: latest?.reps || exercise.defaultReps, met: exercise.met, name: exercise.name, categoryName })} kcal
-          {exercise.completedAt && <> · ✓ {new Date(exercise.completedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}</>}
+        <div className="faint small" style={{ marginTop: 5, display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>{exercise.defaultSets}×{exercise.defaultReps} · rest {exercise.restSeconds || 60}s</span>
+          <span className="kcal-pill">🔥 ~{exercise.kcalEstimate || estimateExerciseKcal({ weightKg, sets: latest?.sets || exercise.defaultSets, reps: latest?.reps || exercise.defaultReps, met: exercise.met, name: exercise.name, categoryName })} kcal</span>
+          {exercise.completed && <span className="done-pill">✓ Done{exercise.completedAt ? ` · ${new Date(exercise.completedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : ''}</span>}
         </div>
         {!editing && exercise.logs?.length > 1 && (
           <div className="faint small" style={{ marginTop: 4 }}>

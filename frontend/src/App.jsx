@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useTheme } from './hooks/useTheme';
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -12,6 +13,23 @@ import WorkoutHistory from './pages/WorkoutHistory';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
 
+const PAGE_TITLES = {
+  '/login': 'Log in', '/register': 'Create account', '/dashboard': 'Dashboard',
+  '/attendance': 'Attendance', '/workout': 'Workout', '/workout-history': 'Workout History',
+  '/profile': 'Profile', '/admin': 'Admin Panel',
+};
+
+/** Scroll to top + set the browser tab title on every navigation. */
+function RouteEffects() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    const page = PAGE_TITLES[pathname];
+    document.title = page ? `${page} · Body Life Fitness Center` : 'Body Life Fitness Center — Gym Management & Workout Tracking';
+  }, [pathname]);
+  return null;
+}
+
 function GuestRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="spinner" />;
@@ -23,6 +41,7 @@ export default function App() {
   const { theme, toggle } = useTheme();
   return (
     <AuthProvider>
+      <RouteEffects />
       <Routes>
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />

@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { workoutApi, errMsg } from '../services/api';
+import StatCard from '../components/common/StatCard';
+import EmptyState from '../components/common/EmptyState';
+import Icon from '../components/common/Icon';
 
 export default function WorkoutHistory() {
   const { user } = useAuth();
@@ -11,6 +14,7 @@ export default function WorkoutHistory() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -34,6 +38,11 @@ export default function WorkoutHistory() {
   if (loading) return <div className="spinner" />;
   const totalDone = cycles.reduce((s, c) => s + (c.done || 0), 0);
   const totalEx = cycles.reduce((s, c) => s + (c.total || 0), 0);
+  const avgPct = cycles.length ? Math.round(cycles.reduce((s, c) => s + (c.percent || 0), 0) / cycles.length) : 0;
+  const bestWeek = cycles.reduce((best, c) => (c.percent || 0) > (best?.percent || 0) ? c : best, null);
+  const visibleCycles = query
+    ? cycles.filter(c => (c.weekLabel || '').toLowerCase().includes(query.toLowerCase()))
+    : cycles;
 
   return (
     <div className="grid" style={{ gap: 18 }}>
@@ -49,16 +58,29 @@ export default function WorkoutHistory() {
             {members.map(m => <option key={m._id} value={m._id}>{m.name} ({m.percent || m.progress?.percent || 0}%)</option>)}
           </select>
         )}
-        <Link to="/workout" className="btn btn-primary">🏋️ This week's workout</Link>
+        <Link to="/workout" className="btn btn-primary"><Icon name="dumbbell" size={16} /> This week's workout</Link>
       </div>
 
-      {cycles.length === 0 && <div className="card empty"><div className="big">📋</div>No workout history yet — tick your first exercise!</div>}
+      <div className="grid stats-grid">
+        <StatCard label="Weeks on record" value={cycles.length} foot="History is never deleted" icon="📅" tint="#7c6cff" />
+        <StatCard label="Exercises completed" value={`${totalDone}/${totalEx}`} foot="All-time total" icon="🏋️" tint="#2ed573" />
+        <StatCard label="Average completion" value={`${avgPct}%`} foot="Across all recorded weeks" icon="📈" tint="#ffb020" />
+        <StatCard label="Best week" value={bestWeek ? `${bestWeek.percent}%` : '—'} foot={bestWeek?.weekLabel ? `Week of ${bestWeek.weekLabel}` : 'No weeks yet'} icon="🏆" tint="#ff6b81" />
+      </div>
 
-      {cycles.map((c, idx) => {
+      <div className="search-wrap search-input">
+        <Icon name="search" size={16} />
+        <input className="input" placeholder="Search weeks (e.g. Dec)…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search workout weeks" />
+      </div>
+
+      {cycles.length === 0 && <div className="card"><EmptyState icon="history" title="No workout history yet" hint="Tick your first exercise and your weekly journey will build up here — week after week, never deleted." action={<Link to="/workout" className="btn btn-primary btn-sm">Open this week's workout</Link>} /></div>}
+      {cycles.length > 0 && visibleCycles.length === 0 && <div className="card"><EmptyState icon="search" title="No weeks match your search" hint="Try a different month or week label." /></div>}
+
+      {visibleCycles.map((c, idx) => {
         const open = openId === c._id;
         return (
-          <div key={c._id} className="card rise" style={{ padding: 0, overflow: 'hidden' }}>
-            <button onClick={() => setOpenId(open ? null : c._id)} style={{ width: '100%', background: 'none', border: 'none', color: 'var(--text)', padding: '18px 20px', textAlign: 'left' }}>
+          <div key={c._id} className="card rise timeline-week" style={{ padding: 0, overflow: 'hidden' }}>
+            <button className="history-toggle" onClick={() => setOpenId(open ? null : c._id)} aria-expanded={open}>
               <div className="row-between">
                 <div>
                   <div style={{ fontFamily: 'var(--display)', fontWeight: 700, fontSize: 16 }}>
